@@ -141,6 +141,41 @@ def test_misses_and_recovery():
         assert s.stats["inferences"] == 0
 
 
+def test_delayed_video_burst_cannot_restart_inference():
+    with Stream(Echo(), Faces()) as s:
+        send(s, 0, 1)
+        s.select_face(1)
+        for packet in range(3, 53):
+            s.append_audio(np.ones(320, "f"), packet / 50)
+        assert s.stats["state"] == "lost"
+
+        for stamp in (0.08, 0.12, 0.16):
+            s.append_video(IMAGE, stamp)
+        assert s.stats["state"] == "lost"
+        assert not s.list_faces()
+        chunks = finish(s)
+        assert sum(len(c.pcm) for c in chunks) == 16000
+        assert all(c.status != "ok" and not c.pcm.any() for c in chunks)
+        assert s.stats["inferences"] == 0
+
+
+def test_recovery_requires_three_fresh_frames_at_gap_boundary():
+    with Stream(Echo(), Faces()) as s:
+        send(s, 0, 1)
+        s.select_face(1)
+        s.append_audio(np.ones(3200, "f"), 0.24)
+        assert s.stats["state"] == "lost"
+
+        # One sample beyond 120 ms is stale. Exactly 120 ms still counts.
+        assert not s.append_video(IMAGE, 0.12 - 1 / 16000)
+        assert s.append_video(IMAGE, 0.12)
+        s.append_video(IMAGE, 0.16)
+        assert s.stats["state"] == "lost"
+        s.append_video(IMAGE, 0.20)
+        assert s.stats["state"] == "tracking"
+        assert finish(s)[-1].status == "ok"
+
+
 def test_overload():
     model = Slow()
     with Stream(model, Faces(), max_pending=1, max_output=1) as s:

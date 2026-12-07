@@ -269,6 +269,10 @@ class Stream:
             with self._cv:
                 self._check()
                 self._video_time = stamp
+                # Audio can advance during detection. Only publish fresh observations.
+                if self._end is not None and self._end - stamp > GAP:
+                    self._streak = 0
+                    return []
                 self._faces, self._visible = faces, visible
                 if self._target is not None:
                     if self._state == "tracking" and stamp - self._lips[-1][0] > GAP:

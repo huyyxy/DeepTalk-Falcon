@@ -10,7 +10,6 @@
 
 ```sh
 python3 tools/download_models.py
-python3 tools/download_face.py
 cd web
 npm ci
 npm run build

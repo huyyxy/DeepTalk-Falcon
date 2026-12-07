@@ -50,6 +50,8 @@ DeepTalk-Falcon 让用户从多人画面中选定一张脸，持续提取这个�
 
 ## ONNX 模型与权重
 
+执行 `python3 tools/download_models.py` 即可从 DeepTalk-Falcon 的固定快照下载两张 ONNX 图和 Pikachu。DeepTalk-ASD 仅作为设计和代码来源记录，安装、构建与运行均无需访问其仓库。
+
 **第一项交付是可验证的 Falcon Small ONNX 模型包。** [官方权重目录](https://huggingface.co/JusperLee/Falcon/tree/main)列出的是 `falcon.pt` 和配置文件，本地 Falcon 仓库中也未找到可直接运行的 ONNX 图。现有权重只包含参数等信息，ONNX Runtime 不能直接加载。以下文件名与张量形状已通过推理验证。
 
 ### 两张固定形状的计算图

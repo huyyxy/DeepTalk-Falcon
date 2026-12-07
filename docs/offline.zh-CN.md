@@ -20,13 +20,12 @@
 | --all | 逐个导出所有检测到的人物 |
 | --overwrite | 允许替换同名结果。默认保护已有文件 |
 
-在新环境中建议使用 Python 3.11。以下命令以项目根目录作为工作目录，按仓库清单下载并验证两张 ONNX 图。
+在新环境中建议使用 Python 3.11。以下命令以项目根目录作为工作目录，按仓库清单下载并验证两张 ONNX 图和 Pikachu。
 
 ```sh
 uv venv --python 3.11
 uv pip install -e .
 .venv/bin/python tools/download_models.py
-.venv/bin/python tools/download_face.py
 ```
 
 如要使用其他模型目录，可传 model_dir 或设置 DEEPTALK_FALCON_MODEL_DIR。目录下需有 manifest.json、两张 ONNX 图和 Pikachu 资源包。人脸模型也可通过 INSPIREFACE_RESOURCE_PATH 单独指定。安装包外的模型需自行准备。人脸模型的使用及分发条件应单独核对。

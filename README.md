@@ -12,7 +12,6 @@
 
 ```sh
 python3 tools/download_models.py
-python3 tools/download_face.py
 cd web
 npm ci
 npm run build
@@ -21,7 +20,7 @@ npm start
 
 用桌面版 Chrome 打开 [本地页面](http://127.0.0.1:8173/)。先戴好耳机并确认音频输出，再点击「开启实时监听」。允许摄像头和麦克风权限后，点击人脸即可收听。摄像头模式不生成录音文件。
 
-下载脚本从 [Hugging Face v0.0.1](https://huggingface.co/huyyxy/DeepTalk-Falcon/tree/main/v0.0.1) 获取两份 ONNX 模型，按清单校验 SHA-256 后保存到 `weights/`。已通过校验的模型会直接复用。人脸资源由第二个脚本下载。模型来源和许可见[转换说明](docs/onnx-validation.zh-CN.md)及[第三方声明](web/notices/SOURCES.txt)。
+下载脚本从 [Hugging Face v0.0.1](https://huggingface.co/huyyxy/DeepTalk-Falcon/tree/main/v0.0.1) 获取两份 Falcon ONNX 模型和 InspireFace 人脸资源包 Pikachu，按清单校验 SHA-256 后保存到 `weights/`。已通过校验的模型会直接复用。模型来源和许可见[转换说明](docs/onnx-validation.zh-CN.md)及[第三方声明](web/notices/SOURCES.txt)。
 
 ## 文档
 

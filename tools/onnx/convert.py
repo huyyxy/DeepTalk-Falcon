@@ -381,5 +381,9 @@ if __name__ == "__main__":
         "mouth_std": 0.165,
         "fft": 256,
         "hop": 128,
+        "face": {
+            "file": "Pikachu",
+            "sha256": "5037ba1f49905b783a1c973d5d58b834a645922cc2814c8e3ca630a38dc24431",
+        },
     }
     (WEIGHTS / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

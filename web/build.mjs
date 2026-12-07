@@ -8,13 +8,7 @@ await mkdir(dir + "models", { recursive: true });
 await cp("native/runtime", dir + "runtime", { recursive: true });
 await cp("notices", dir + "notices", { recursive: true });
 const manifest = JSON.parse(await readFile("../weights/manifest.json"));
-for (const m of [
-  ...manifest.models,
-  {
-    file: "Pikachu",
-    sha256: "5037ba1f49905b783a1c973d5d58b834a645922cc2814c8e3ca630a38dc24431",
-  },
-]) {
+for (const m of [...manifest.models, manifest.face]) {
   const file = "../weights/" + m.file;
   if (
     createHash("sha256")

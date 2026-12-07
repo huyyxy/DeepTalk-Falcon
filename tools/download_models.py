@@ -1,4 +1,4 @@
-"""Download the pinned Falcon ONNX release using only the standard library."""
+"""Download the pinned Falcon ONNX models and InspireFace resource using only the standard library."""
 
 import hashlib
 import json
@@ -7,7 +7,7 @@ from tempfile import NamedTemporaryFile
 from urllib.request import urlopen
 
 WEIGHTS = Path(__file__).resolve().parents[1] / "weights"
-REVISION = "0010b0e0de21d063b7299f78a408c204e0ba9afb"
+REVISION = "e203d350643f85a16ef2ae99678e27e882068be5"
 BASE = f"https://huggingface.co/huyyxy/DeepTalk-Falcon/resolve/{REVISION}/v0.0.1"
 
 
@@ -35,5 +35,5 @@ def download(name, expected):
 
 if __name__ == "__main__":
     manifest = json.loads((WEIGHTS / "manifest.json").read_text(encoding="utf-8"))
-    for model in manifest["models"]:
+    for model in [*manifest["models"], manifest["face"]]:
         download(model["file"], model["sha256"])

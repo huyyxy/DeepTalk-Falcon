@@ -106,5 +106,9 @@
   "mouth_mean": 0.421,
   "mouth_std": 0.165,
   "fft": 256,
-  "hop": 128
+  "hop": 128,
+  "face": {
+    "file": "Pikachu",
+    "sha256": "5037ba1f49905b783a1c973d5d58b834a645922cc2814c8e3ca630a38dc24431"
+  }
 }

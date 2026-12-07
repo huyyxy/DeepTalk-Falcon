@@ -10,13 +10,12 @@ With Python 3.10+, Node.js 22+ and npm, run these commands from this directory.
 
 ```sh
 python3 ../tools/download_models.py
-python3 ../tools/download_face.py
 npm ci
 npm run build
 npm start
 ```
 
-Open [the local app](http://127.0.0.1:8173/) and click **EN**. The build checks the weights. The [native runtime](native/README.md) is already compiled.
+Open [the local app](http://127.0.0.1:8173/) and click **EN**. The single downloader verifies both ONNX models and the Pikachu face resource from DeepTalk-Falcon v0.0.1. The build checks all three files. The [native runtime](native/README.md) is already compiled.
 
 - **Open video** accepts supported local video codecs. Wait for the full scan, select a face box or person card, and drag the playhead to preview up to five seconds. Choose **Extract voice** for the entire audio track. Change the selection to export another person without rescanning.
 - **Start live listening** requests camera and microphone access. Wear headphones, select them as your system output and turn down the volume before starting. Where supported, use the output menu below the video. Select a mirrored face box or card to hear the isolated voice automatically. Pause, switch faces or deselect to stop the old audio immediately. Resume starts from the current microphone input. A device change notification or output switch failure pauses playback. **End listening** releases the devices. Live sessions do not create recordings.

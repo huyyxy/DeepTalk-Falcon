@@ -10,7 +10,6 @@ P2 在 Python 库中提供实时会话。人脸跟踪使用 InspireFace，本地
 uv venv --python 3.11
 uv pip install -e '.[realtime]'
 .venv/bin/python tools/download_models.py
-.venv/bin/python tools/download_face.py
 .venv/bin/deeptalk-falcon-live --monitor --record session-01
 ```
 

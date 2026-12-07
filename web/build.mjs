@@ -40,7 +40,13 @@ for (const f of [
     "node_modules/onnxruntime-web/dist/" + f,
     dir + "runtime/" + f,
   );
-for (const f of ["index.html", "style.css", "pcm-worklet.js"])
+for (const f of [
+  "index.html",
+  "style.css",
+  "pcm-worklet.js",
+  "start.js",
+  "isolation.js",
+])
   await copyFile("src/" + f, dir + f);
 await build({
   entryPoints: ["src/app.js", "src/face.js", "src/infer.js"],

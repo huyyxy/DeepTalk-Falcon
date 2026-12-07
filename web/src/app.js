@@ -1,15 +1,9 @@
-import { Channel, openFile, extract, abort } from "./media.js";
-import { wav } from "./dsp.js";
+import { Channel, abort } from "./media.js";
 import { Live } from "./live.js";
 import { t, toggle, translate } from "./labels.js";
 import { paint } from "./art.js";
 const $ = (id) => document.getElementById(id);
-const clock = (s) =>
-  [Math.floor(s / 60), Math.floor(s % 60)]
-    .map((x) => String(x).padStart(2, "0"))
-    .join(":");
-let session,
-  number = 0;
+let session;
 function layout() {
   const canvas = $("frame"),
     stage = $("stage");
@@ -28,101 +22,39 @@ function showError(e) {
     $("error").textContent =
       e.name === "NotAllowedError" ? t("denied") : t(e.message || String(e));
 }
-function addTrack(id, pcm, at) {
-  const row = document.createElement("div"),
-    a = document.createElement("a"),
-    audio = document.createElement("audio"),
-    remove = document.createElement("button");
-  row.className = "track";
-  row.dataset.id = id;
-  const url = URL.createObjectURL(wav(pcm));
-  a.href = url;
-  a.download = "falcon-" + ++number + "-face-" + id + ".wav";
-  a.dataset.t = "save";
-  a.textContent = t("save");
-  audio.src = url;
-  audio.controls = true;
-  audio.preload = "metadata";
-  audio.onplay = () => {
-    if (session?.camera) return audio.pause();
-    silence(audio);
-  };
-  remove.textContent = "×";
-  remove.title = t("close");
-  remove.onclick = () => {
-    audio.pause();
-    URL.revokeObjectURL(url);
-    row.remove();
-    $("hint").hidden = !!document.querySelector(".track");
-    render();
-  };
-  row.append("#" + id);
-  if (at !== undefined) {
-    const tag = document.createElement("span");
-    tag.textContent = t("preview") + " · " + clock(at / 16000);
-    row.append(tag);
-  }
-  row.append(audio, a, remove);
-  $("hint").hidden = true;
-  $("tracks").prepend(row);
-}
-function silence(except) {
-  for (const a of document.querySelectorAll("audio"))
-    if (a !== except) a.pause();
-}
 function render() {
   const s = session;
-  const file = !!s?.file;
-  $("title").textContent = t(file ? "title" : "liveTitle");
-  $("lead").textContent = t(file ? "fileLead" : "lead");
-  $("source").textContent = t(file ? "source" : "liveSource");
-  $("stop").textContent = t(s?.camera ? "endLive" : "stop");
-  $("transport").hidden = !file;
-  $("route").hidden = !s?.camera;
-  $("results").hidden =
-    !!s?.camera || (!file && !document.querySelector(".track"));
-  $("run").hidden = !file;
+  $("route").hidden = !s;
   $("pause").disabled = !s?.id || s.busy || s.routing;
   $("pause").textContent = t(s?.paused ? "resume" : "pause");
   $("welcome").hidden = !!s;
   $("stop").hidden = !s;
   $("screen").hidden = !s?.drawn;
-  $("name").textContent = s?.camera ? t("cameraName") : s?.file?.name || "";
+  $("name").textContent = s ? t("cameraName") : "";
   $("model").textContent =
     "Falcon Small" +
     (s?.gpu ? " · WebGPU" : "") +
     (s?.threads ? " · WASM ×" + s.threads : "");
-  $("live").hidden = !s?.camera;
+  $("live").hidden = !s;
   $("quality").hidden = !s;
   $("enhance").disabled = !s || s.busy || !!s.routing;
   $("qualityNote").textContent = s?.enhance
     ? t(
-        !s.camera
-          ? "dualFile"
-          : s.live?.dominant && s.id
-            ? "dominant"
-            : s.live?.dual && !s.live.lost && s.id
-              ? "activeDual"
-              : "needDual",
+        s.live?.dominant && s.id
+          ? "dominant"
+          : s.live?.dual && !s.live.lost && s.id
+            ? "activeDual"
+            : "needDual",
       )
     : "";
-  $("runLabel").textContent = t("run");
-  $("run").disabled = !s?.id || s.busy;
-  $("sample").hidden = !s?.id || s.camera;
-  $("sample").disabled = !s?.id || s.busy;
   $("clear").disabled = !s?.id || s.busy;
-  $("seek").disabled = !s?.frames?.length || s.busy;
   $("count").textContent = s?.people.size || 0;
   $("empty").hidden = !!s?.people.size;
   $("level").style.width = (s?.live?.lost ? 0 : s?.level || 0) * 100 + "%";
   let msg = t("idle");
   if (s) {
-    if (s.busy)
-      msg =
-        t(s.phase) +
-        (s.phase === "load" ? "" : " " + Math.round(s.level * 100) + "%");
-    else if (s.completed) msg = t("done") + " · #" + s.id;
-    else if (s.camera) {
+    if (s.busy) msg = t("load");
+    else {
       const state = !s.id
         ? "selectLive"
         : s.paused
@@ -133,12 +65,7 @@ function render() {
               ? "listen"
               : "preparing";
       msg = t(state) + (s.id ? " #" + s.id : "");
-    } else if (s.id)
-      msg =
-        t(s.visible.some((f) => f.id === s.id) ? "locked" : "waiting") +
-        " #" +
-        s.id;
-    else msg = t(s.people.size ? "choose" : "none");
+    }
   }
   $("status").classList.toggle("playing", !!s?.live?.nodes.size);
   $("status").textContent = msg;
@@ -155,8 +82,11 @@ function render() {
         t("skip") +
         " " +
         s.skips +
-        (s.camera ? " · " + t("stalls") + " " + s.live.underruns : "") +
-        (s.camera && s.ms > s.live.period ? " · " + t("slow") : "")
+        " · " +
+        t("stalls") +
+        " " +
+        s.live.underruns +
+        (s.ms > s.live.period ? " · " + t("slow") : "")
       : "";
   $("perf").textContent = perf;
 }
@@ -174,16 +104,14 @@ function cards() {
   const s = session;
   $("list").replaceChildren();
   if (!s) return;
-  for (const [id, p] of s.people) {
+  for (const [id, img] of s.people) {
     const btn = button("person", id),
       label = document.createElement("span"),
       info = document.createElement("small");
     label.textContent = t(s.id === id ? "locked" : "person") + " #" + id;
-    info.textContent = s.camera
-      ? t(s.live.lost && s.id === id ? "waiting" : "inView")
-      : clock(p.at / 16000);
+    info.textContent = t(s.live.lost && s.id === id ? "waiting" : "inView");
     label.append(info);
-    btn.append(p.img, label);
+    btn.append(img, label);
     $("list").append(btn);
   }
 }
@@ -210,7 +138,7 @@ function boxes() {
     const w = $("frame").width,
       h = $("frame").height;
     Object.assign(btn.style, {
-      left: (100 * (s.camera ? w - r : x)) / w + "%",
+      left: (100 * (w - r)) / w + "%",
       top: (100 * y) / h + "%",
       width: (100 * (r - x)) / w + "%",
       height: (100 * (b - y)) / h + "%",
@@ -228,17 +156,13 @@ function thumbnail(canvas, [x, y, r, b]) {
   return img;
 }
 class Session {
-  constructor(file) {
-    this.file = file;
-    this.camera = !file;
+  constructor() {
     this.enhance = false;
     this.outputVersion = 0;
     this.busy = true;
-    this.phase = "load";
     this.level = 0;
     this.people = new Map();
     this.visible = [];
-    this.seekVersion = 0;
   }
   check() {
     if (this !== session) throw abort();
@@ -251,38 +175,22 @@ class Session {
   }
   async start() {
     try {
-      if (this.camera) this.live = new Live(this, $("feed"));
+      this.live = new Live(this, $("feed"));
       this.face = new Channel("./face.js");
       this.infer = new Channel("./infer.js");
       const [, threads] = await Promise.all([
-        this.face.call({ load: true, camera: this.camera }),
-        this.infer.call({ load: true, camera: this.camera }),
+        this.face.call({ load: true, camera: true }),
+        this.infer.call({ load: true, camera: true }),
       ]);
       this.check();
       this.threads = threads;
-      if (this.camera) {
-        await this.live.start();
-        this.check();
-        this.refreshOutputs();
-        navigator.mediaDevices.addEventListener(
-          "devicechange",
-          this.devicesChanged,
-        );
-      } else {
-        this.phase = "scan";
-        render();
-        await openFile(this, this.file);
-        this.check();
-        $("seek").max = this.frames.length - 1;
-        $("duration").textContent = clock(this.pcm.length / 16000);
-        await this.seek(
-          Math.max(
-            0,
-            this.frames.findIndex((f) => f.faces.length),
-          ),
-        );
-      }
+      await this.live.start();
       this.check();
+      this.refreshOutputs();
+      navigator.mediaDevices.addEventListener(
+        "devicechange",
+        this.devicesChanged,
+      );
       this.busy = false;
       this.level = 0;
       this.state();
@@ -290,7 +198,7 @@ class Session {
       this.fail(e);
     }
   }
-  preview(canvas, faces, at, n) {
+  preview(canvas, faces) {
     this.visible = faces;
     this.drawn = true;
     const frame = $("frame");
@@ -304,33 +212,18 @@ class Session {
     let changed = false;
     for (const { id, box } of faces) {
       if (!this.people.has(id)) {
-        this.people.set(id, { img: thumbnail(canvas, box), at });
+        this.people.set(id, thumbnail(canvas, box));
         changed = true;
       }
-      this.people.get(id).seen = at;
     }
-    if (this.camera)
-      for (const [id] of this.people)
-        if (id !== this.id && !faces.some((f) => f.id === id)) {
-          this.people.delete(id);
-          changed = true;
-        }
+    for (const [id] of this.people)
+      if (id !== this.id && !faces.some((f) => f.id === id)) {
+        this.people.delete(id);
+        changed = true;
+      }
     if (changed) cards();
-    if (n) this.level = at / n;
-    $("position").textContent = clock(at / 16000);
-    if (this.camera) $("duration").textContent = "LIVE";
     boxes();
     render();
-  }
-  async seek(i) {
-    const version = ++this.seekVersion;
-    const frame = this.frames[i];
-    const view = await this.sink.getCanvas(frame.timestamp);
-    this.check();
-    if (version !== this.seekVersion || this.phase === "working") return;
-    if (!view) throw Error("codec");
-    $("seek").value = i;
-    this.preview(view.canvas, frame.faces, frame.at);
   }
   state() {
     cards();
@@ -344,25 +237,14 @@ class Session {
       return;
     }
     $("error").textContent = "";
-    if (this.camera && id && !this.visible.some((f) => f.id === id)) return;
-    silence();
+    if (id && !this.visible.some((f) => f.id === id)) return;
     this.paused = false;
-    this.completed = false;
     this.id = id;
     this.level = 0;
     if (this.live && id) this.live.ctx.resume().catch((e) => this.fail(e));
     this.live?.select(id);
     this.ms = 0;
-    if (!this.camera && id && !this.visible.some((f) => f.id === id))
-      this.seek(
-        this.frames.findIndex((f) => f.faces.some((x) => x.id === id)),
-      ).catch((e) => this.fail(e));
     this.state();
-  }
-  progress(level, ms) {
-    this.level = level;
-    this.ms = ms;
-    render();
   }
   output({ data }, ms, skips, delay) {
     if (this.paused || !this.id || this.routing) return;
@@ -453,36 +335,6 @@ class Session {
       }
     }
   }
-  async run(preview = false) {
-    if (this.camera || !this.id || this.busy) return;
-    $("error").textContent = "";
-    this.busy = true;
-    this.phase = "working";
-    this.level = 0;
-    this.state();
-    try {
-      silence();
-      const first = preview ? Number($("seek").value) : 0;
-      const pcm = await extract(this, this.id, first, preview);
-      this.check();
-      addTrack(this.id, pcm, preview ? this.frames[first].at : undefined);
-      if (preview)
-        document
-          .querySelector(".track audio")
-          .play()
-          .catch(() => {});
-      this.completed = true;
-      this.level = 1;
-    } catch (e) {
-      if (session === this) showError(e);
-    } finally {
-      if (session === this) {
-        this.busy = false;
-        this.phase = "ready";
-        this.state();
-      }
-    }
-  }
 }
 function end() {
   const s = session;
@@ -495,59 +347,30 @@ function end() {
   s?.live?.close();
   s?.face?.close();
   s?.infer?.close();
-  s?.input?.dispose();
-  silence();
   $("sink").hidden = true;
   $("sink").disabled = false;
   $("sink").replaceChildren();
   $("enhance").checked = false;
   $("frame").width = 1;
-  $("position").textContent = $("duration").textContent = "00:00";
-  $("seek").value = 0;
   $("boxes").replaceChildren();
   cards();
   render();
 }
-function begin(file) {
+function begin() {
   end();
   $("error").textContent = "";
-  $("screen").classList.toggle("mirror", !file);
-  session = new Session(file);
+  session = new Session();
   render();
   session.start();
 }
-$("file").onchange = (e) => {
-  const file = e.target.files[0];
-  if (file) begin(file);
-  e.target.value = "";
-};
-$("pick").onclick = () => $("file").click();
-$("camera").onclick = () => begin(null);
-$("welcome").ondragover = (e) => {
-  e.preventDefault();
-  $("welcome").classList.add("drag");
-};
-$("welcome").ondragleave = () => $("welcome").classList.remove("drag");
-$("welcome").ondrop = (e) => {
-  e.preventDefault();
-  $("welcome").classList.remove("drag");
-  if (e.dataTransfer.files.length) begin(e.dataTransfer.files[0]);
-};
-$("seek").oninput = () => {
-  const s = session;
-  s.seek(+$("seek").value).catch((e) => s.fail(e));
-};
+$("camera").onclick = () => begin();
 $("stop").onclick = end;
 $("clear").onclick = () => session.select(null);
-$("run").onclick = () => session.run();
-$("sample").onclick = () => session.run(true);
 $("enhance").onchange = () => {
   const s = session;
   s.enhance = $("enhance").checked;
   s.ms = 0;
-  s.completed = false;
   s.level = 0;
-  silence();
   if (s.live && s.id && !s.paused) s.live.select(s.id);
   render();
 };

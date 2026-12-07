@@ -1,6 +1,6 @@
 # DeepTalk Falcon
 
-从多人画面中选中一张脸，实时监听这个人的声音，或从视频文件中提取目标语音并导出 WAV。Web 端在浏览器本地完成处理，Python 接口支持按人脸 ID 选择目标。推理使用 ONNX Runtime，无需 PyTorch。
+从多人画面中选中一张脸，实时监听这个人的声音，或从视频文件中提取目标语音并导出 WAV。Web 端在浏览器本地实时监听。视频文件处理和 WAV 导出由 Python 接口提供。推理使用 ONNX Runtime，无需 PyTorch。
 
 ## 在线演示
 

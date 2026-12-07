@@ -79,9 +79,7 @@ header {
 .bar,
 h2,
 .actions,
-.transport,
 #engine,
-.track,
 .person {
   display: flex;
   align-items: center;
@@ -184,7 +182,7 @@ h2 {
 h2 i {
   color: #546889;
 }
-.filename {
+.camera-name {
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -224,9 +222,6 @@ h2 i {
     radial-gradient(ellipse at 50% 15%, #20396888, transparent 72%),
     radial-gradient(#b8d2ff14 1px, transparent 1px) 0 0/19px 19px;
 }
-#welcome.drag {
-  box-shadow: inset 0 0 0 3px #92adff;
-}
 #art {
   width: 100%;
   height: 100%;
@@ -243,14 +238,14 @@ h2 i {
   color: white;
   padding: 15px;
 }
-.upload {
+.headphones {
   background: #7899ff1e;
   border: 1px solid #a9bcff4d;
   color: #bfd3ff;
   border-radius: 17px;
   padding: 15px;
 }
-.upload svg {
+.headphones svg {
   width: 31px;
   height: 31px;
 }
@@ -266,8 +261,7 @@ h3 {
   gap: 12px;
   margin-top: 26px;
 }
-.actions button,
-#run {
+.actions button {
   padding: 0 20px;
   height: 44px;
 }
@@ -279,11 +273,6 @@ h3 {
   background: #e7ebf4;
   color: #8795af;
 }
-#pick {
-  background: #293752;
-  color: white;
-  border: 1px solid #57657e;
-}
 #screen {
   position: absolute;
   left: 50%;
@@ -294,8 +283,6 @@ h3 {
   width: 100%;
   height: 100%;
   display: block;
-}
-.mirror #frame {
   transform: scaleX(-1);
 }
 .box {
@@ -323,27 +310,11 @@ h3 {
 .active.box span {
   background: #48f0b3;
 }
-.transport {
-  gap: 13px;
-  padding: 0 22px;
-  height: 55px;
-  color: #61718b;
-  font:
-    12px ui-monospace,
-    monospace;
-}
-.transport input {
-  width: 100%;
-  accent-color: var(--blue);
-  height: 4px;
-  cursor: pointer;
-}
 aside {
   display: flex;
   flex-direction: column;
 }
-aside .bar,
-.results .bar {
+aside .bar {
   border-bottom: 1px solid var(--edge);
 }
 .people {
@@ -443,9 +414,6 @@ aside .bar,
   width: 0;
   background: var(--blue);
 }
-#run {
-  width: 100%;
-}
 #pause {
   width: 100%;
   min-height: 44px;
@@ -504,32 +472,6 @@ aside .bar,
 #enhance {
   accent-color: var(--blue);
 }
-.results {
-  margin: 20px 0 12px;
-}
-#tracks {
-  padding: 20px 22px;
-}
-#hint {
-  font-size: 13px;
-}
-.track {
-  gap: 18px;
-  flex-wrap: wrap;
-}
-.track + .track {
-  margin-top: 14px;
-}
-.track audio {
-  height: 39px;
-  flex: 1;
-  min-width: 150px;
-}
-.track a {
-  color: var(--blue);
-  font-weight: 600;
-  text-decoration: none;
-}
 .error {
   color: #b64128;
   margin: 14px 0 28px;
@@ -575,38 +517,9 @@ aside .bar,
   h3 {
     font-size: 19px;
   }
-  .track audio {
-    order: 3;
-    flex-basis: 100%;
-  }
-  .track a {
-    margin-left: auto;
-  }
-  .results {
-    margin-top: 14px;
-  }
-  .results small {
-    font-size: 10px;
-  }
   .target {
     padding: 15px;
   }
-  .transport {
-    padding: 0 14px;
-  }
-}
-.sample {
-  width: 100%;
-  margin-bottom: 8px;
-  background: #eff3ff;
-  color: #3254be;
-}
-.sample:disabled {
-  color: #8795af;
-}
-.track span {
-  color: var(--muted);
-  font-size: 12px;
 }
 
 #quality {

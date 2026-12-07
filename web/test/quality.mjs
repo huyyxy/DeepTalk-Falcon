@@ -9,7 +9,8 @@ const dir = "../.validation/web";
 await mkdir(dir, { recursive: true });
 const bundle = await build({
   stdin: {
-    contents: 'export * from "./src/media.js";export * from "./src/dsp.js"',
+    contents:
+      'export * from "./test/fixture.js";export * from "./test/wav.js";export * from "./src/media.js";export * from "./src/dsp.js"',
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -54,7 +55,6 @@ try {
         infer = new Channel("infer.js");
       const s = {
         face: new Channel("face.js"),
-        check() {},
         preview(canvas, faces, at) {
           const both = faces.map((f) => ({
             id: f.id,

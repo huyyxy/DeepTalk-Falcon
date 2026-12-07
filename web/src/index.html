@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>DeepTalk Falcon · 人声提取</title>
+    <title>DeepTalk Falcon · 实时人声监听</title>
     <link rel="stylesheet" href="./style.css" />
     <link rel="icon" href="data:," />
   </head>
@@ -28,7 +28,7 @@
     <main class="wrap">
       <div class="heading">
         <div>
-          <h1 id="title" data-t="title"></h1>
+          <h1 id="title" data-t="liveTitle"></h1>
           <p id="lead" data-t="lead"></p>
         </div>
         <div id="engine">
@@ -40,24 +40,22 @@
         <section class="viewer">
           <div class="bar">
             <h2>
-              <i data-icon="video"></i><span id="source" data-t="source"></span>
+              <i data-icon="video"></i
+              ><span id="source" data-t="liveSource"></span>
             </h2>
-            <span class="filename" id="name"></span
-            ><button hidden id="stop" class="link" data-t="stop"></button>
+            <span class="camera-name" id="name"></span
+            ><button hidden id="stop" class="link" data-t="endLive"></button>
           </div>
           <div id="stage">
             <div id="welcome">
               <canvas id="art" aria-hidden="true"></canvas>
               <div class="intro">
-                <div class="upload"><i data-icon="headphones"></i></div>
-                <h3 data-t="drop"></h3>
+                <div class="headphones"><i data-icon="headphones"></i></div>
+                <h3 data-t="headphones"></h3>
                 <p data-t="tip"></p>
                 <div class="actions">
                   <button id="camera" class="primary">
                     <i data-icon="camera"></i><span data-t="camera"></span>
-                  </button>
-                  <button id="pick">
-                    <i data-icon="folder"></i><span data-t="pick"></span>
                   </button>
                 </div>
               </div>
@@ -72,18 +70,6 @@
             <i data-icon="headphones"></i><span data-t="route"></span>
             <select hidden id="sink" aria-labelledby="routeLabel"></select>
             <span id="routeLabel" data-t="outputDevice"></span>
-          </div>
-          <div class="transport" id="transport" hidden>
-            <i data-icon="clock"></i><span id="position">00:00</span
-            ><input
-              id="seek"
-              type="range"
-              min="0"
-              max="1"
-              value="0"
-              disabled
-              aria-label="Seek"
-            /><span id="duration">00:00</span>
           </div>
         </section>
         <aside>
@@ -116,27 +102,10 @@
               <button class="primary" id="pause" disabled></button>
               <p id="perf"></p>
             </div>
-            <button hidden id="sample" class="sample" data-t="sample"></button
-            ><button hidden disabled id="run" class="primary">
-              <i data-icon="wave"></i><span id="runLabel"></span>
-            </button>
           </div>
         </aside>
       </div>
-      <section class="results" id="results" hidden>
-        <div class="bar">
-          <h2><i data-icon="wave"></i><span data-t="output"></span></h2>
-          <small>WAV　16 kHz　MONO</small>
-        </div>
-        <div id="tracks"><p id="hint" data-t="hint"></p></div>
-      </section>
       <p class="error" id="error" role="alert"></p>
-      <input
-        type="file"
-        id="file"
-        accept="video/*,.mkv,.mov,.webm,.mp4"
-        hidden
-      />
     </main>
     <script type="module" src="./start.js"></script>
   </body>

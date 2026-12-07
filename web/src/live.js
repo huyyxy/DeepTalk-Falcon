@@ -97,7 +97,7 @@ export class Live {
           at,
           canvas,
         );
-        s.preview(canvas, faces, at);
+        s.preview(canvas, faces);
       } catch (e) {
         s.fail(e);
       } finally {

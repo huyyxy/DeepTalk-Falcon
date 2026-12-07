@@ -1,13 +1,7 @@
+import { wav } from "./wav.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  spectrum,
-  inverse,
-  mouths,
-  windowData,
-  stitch,
-  wav,
-} from "../src/dsp.js";
+import { spectrum, inverse, mouths, windowData, stitch } from "../src/dsp.js";
 import { Live } from "../src/live.js";
 
 test("reflect padding and Hann overlap-add reconstruct all 32000 samples", () => {

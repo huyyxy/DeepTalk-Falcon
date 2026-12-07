@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { chromium } from "playwright-core";
-import { readFile, mkdir } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
 const dir = "../.validation/web";
 await mkdir(dir, { recursive: true });
@@ -32,90 +32,20 @@ async function page() {
   );
   return p;
 }
-async function save(p, file) {
-  const down = p.waitForEvent("download");
-  await p.locator(".track a").first().click();
-  await (await down).saveAs(dir + "/" + file + ".wav");
-  const data = await readFile(dir + "/" + file + ".wav");
-  assert.equal(data.readUInt32LE(24), 16000);
-  assert.equal(data.readUInt16LE(22), 1);
-  assert.equal(data.readUInt32LE(40), data.length - 44);
-  assert(data.subarray(44).some((x) => x));
-  return data;
-}
-async function fileTest() {
+async function homeTest() {
   const p = await page();
   await p.screenshot({ path: dir + "/home.png" });
   await p.click("#lang");
   assert.equal(await p.textContent("h1"), "Live voice isolation");
   await p.click("#lang");
-  await p.setInputFiles("#file", "../.validation/pair.mkv");
-  await p.waitForSelector(".box:enabled, #error:not(:empty)");
-  assert.equal(await p.textContent("#error"), "");
-  assert.equal(await p.locator(".person").count(), 2);
-  const left = p.locator('.box[data-id="1"]');
-  await left.click();
-  assert.equal(await p.getAttribute(".person.active", "data-id"), "1");
-  await p.screenshot({ path: dir + "/people.png" });
-  await p.setViewportSize({ width: 390, height: 844 });
-  await p.waitForFunction(
-    () =>
-      document.getElementById("frame").clientWidth <=
-      document.getElementById("stage").clientWidth,
+  assert.equal(
+    await p
+      .locator('input[type="file"], #pick, #results, #run, #seek, #sample')
+      .count(),
+    0,
   );
-  for (const box of await p.locator(".box").all()) {
-    const rect = await box.boundingBox();
-    assert(rect.x >= 0 && rect.x + rect.width <= 390);
-  }
-  assert((await p.locator("#stage").boundingBox()).width <= 390);
-  await p.waitForTimeout(200);
-  await p.screenshot({ path: dir + "/mobile.png", fullPage: true });
-  await p.setViewportSize({ width: 1360, height: 900 });
-  for (const id of [1, 2]) {
-    if (id === 2) {
-      await p.click('.person[data-id="2"]');
-      assert.equal(await p.getAttribute(".box.active", "data-id"), "2");
-    }
-    await p.click("#run");
-    await p.waitForSelector('.track[data-id="' + id + '"], #error:not(:empty)');
-    assert.equal(await p.textContent("#error"), "");
-    const data = await save(p, "face-" + id);
-    assert.equal(data.length, 44 + 2 * 163840);
-    assert.equal(
-      data.subarray(44 + 128000, 44 + 192000).some((x) => x),
-      id === 2,
-    );
-    console.log("file", id, data.length);
-  }
-  await p.locator("#seek").evaluate((el) => {
-    el.value = 150;
-    el.dispatchEvent(new Event("input"));
-  });
-  await p.waitForFunction(
-    () => document.getElementById("position").textContent === "00:06",
-  );
-  await p.click("#sample");
-  await p.waitForSelector(".track span,#error:not(:empty)");
-  assert.equal(await p.textContent("#error"), "");
-  assert.equal((await save(p, "preview")).length, 44 + 2 * (163840 - 96000));
-  await p.click("#clear");
-  assert(await p.isDisabled("#run"));
-  await p.click("#stop");
-  assert.equal(await p.locator(".person").count(), 0);
-  await p.close();
-}
-async function vfrTest() {
-  const p = await page();
-  await p.setInputFiles("#file", "../.validation/vfr.mp4");
-  await p.waitForSelector(".box:enabled,#error:not(:empty)");
-  assert.equal(await p.textContent("#error"), "");
-  await p.locator(".box").first().click();
-  await p.click("#run");
-  await p.waitForSelector(".track,#error:not(:empty)");
-  assert.equal(await p.textContent("#error"), "");
-  const data = await save(p, "vfr");
-  assert.equal(data.length, 44 + 37936 * 2);
-  console.log("VFR/AAC", (data.length - 44) / 2);
+  assert.equal(await p.locator("#welcome").evaluate((el) => el.ondrop), null);
+  assert.ok(await p.isVisible("#camera"));
   await p.close();
 }
 async function liveTest() {
@@ -189,8 +119,6 @@ async function liveTest() {
   const a = p.locator('.box[data-id="1"]'),
     b = p.locator('.box[data-id="2"]');
   assert((await a.boundingBox()).x > (await b.boundingBox()).x);
-  assert(await p.isHidden("#run"));
-  assert(await p.isHidden("#results"));
   assert(await p.isVisible("#route"));
   assert.equal(await p.evaluate(() => window.starts.length), 0);
   await p.selectOption("#sink", "test-output");
@@ -260,9 +188,8 @@ async function liveTest() {
   await p.close();
 }
 try {
-  if (process.argv[2] !== "live") await fileTest();
-  if (process.env.FALCON_VFR) await vfrTest();
-  if (process.argv[2] !== "file") await liveTest();
+  await homeTest();
+  await liveTest();
 } finally {
   await browser.close();
 }

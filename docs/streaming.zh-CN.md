@@ -1,24 +1,22 @@
-# DeepTalk-Falcon 实时语音提取
+# Python 实时语音提取
 
-P2 在 Python 库中提供实时会话。人脸跟踪使用 InspireFace，本地 CPU 通过 ONNX Runtime 执行两张 Falcon Small 图。摄像头演示使用 OpenCV 窗口，浏览器交互见 [P3 Web 操作说明](web.zh-CN.md)。
+按 [README](../README.md#准备模型) 下载模型并安装 Python 包。已有音视频帧可直接使用 [Python 接口](#python-接口)。只有摄像头演示需要额外安装 `sounddevice`。
 
-## 运行摄像头演示
+## 摄像头演示
 
-当前工作区已装好依赖和模型，从项目根目录执行最后一行即可。新环境请执行以下命令下载模型并启动演示。
+从仓库根目录运行。首次只监听，录音需显式指定 `--record`。
 
 ```sh
-uv venv --python 3.11
 uv pip install -e '.[realtime]'
-.venv/bin/python tools/download_models.py
-.venv/bin/deeptalk-falcon-live --monitor --record session-01
+.venv/bin/deeptalk-falcon-live --monitor
 ```
 
 戴上耳机，允许程序访问摄像头和麦克风。点击画面中的人脸框锁定该人，绿色框表示选中。点击另一张脸切换，按 C 取消，按 Q 或 Esc 结束并排出录音尾段。左上角显示身份、跟踪状态、最近一次推理耗时和跳窗数。
 
 - 省略 `--monitor` 时不播放声音。省略 `--record` 时不保存录音。两者都省略时可只看跟踪和推理状态。
-- `--record` 接受尚不存在的目录。每次手动选人单独写一个文件，例如 `001_face_1.wav` 和 `002_face_2.wav`。同一人短暂离场仍属于同一个文件。切换前尚未交付的末段会被舍弃。
+- `--record session-01` 会创建新目录，目录已存在时会报错。每次手动选人单独写一个文件，例如 `001_face_1.wav` 和 `002_face_2.wav`。同一人短暂离场仍属于同一个文件。切换前尚未交付的末段会被舍弃。
 - 用 `--camera 1` 或 `--mic 2` 选择设备。用 `.venv/bin/python -m sounddevice` 查看音频设备编号。使用默认麦克风采样率，监听设备需支持 16 kHz 单声道输出。
-- 默认读取源码目录的 weights。可用 `--model-dir` 指定包含两个 ONNX 文件、manifest.json 和 Pikachu 的目录。运行时不读取训练检查点。
+- 可用 `--model-dir` 指定[模型路径](offline.zh-CN.md#模型路径)。
 
 ## Python 接口
 
@@ -82,16 +80,15 @@ def extract_live(events, target_id, consume):
 
 ## 复测
 
+准备[双人测试样例](offline.zh-CN.md#双人测试样例)后，从仓库根目录运行。第一条回放命令对比参考音轨，第二条连续运行约 10 分钟。
+
 ```sh
-uv pip install pytest scipy
-.venv/bin/python tests/fetch_meeting.py
-sh tests/make_pair.sh
-.venv/bin/python -m pytest -q
+uv pip install scipy
 .venv/bin/python tests/replay.py --compare --output .validation/stream.wav
 .venv/bin/python tests/replay.py --repeats 59
 ```
 
-回放沿用[双人测试样例](offline.zh-CN.md)，按 25 fps 和 20 ms 音频包实时送入。先选左侧，第 4 至 6 秒左侧离场，回到画面后继续提取，第 8 秒切至右侧。单轮为 10.24 秒，59 轮为 604.16 秒。回放检查输出样本连续、离场静音、重获后有声及切换后 ID 正确。另用双人样例的两张人脸裁剪图在上下两条路径反向移动，验证横向换位、原位换人及超过 60 秒后重新分配 ID。设备模拟测试覆盖点击、切换、监听缓存、两段 WAV 和资源释放。
+回放按 25 fps 和 20 ms 音频包实时送入。先选左侧，第 4 至 6 秒左侧离场，回到画面后继续提取，第 8 秒切至右侧。单轮为 10.24 秒，59 轮为 604.16 秒。回放检查输出样本连续、离场静音、重获后有声及切换后 ID 正确。另用双人样例的两张人脸裁剪图在上下两条路径反向移动，验证横向换位、原位换人及超过 60 秒后重新分配 ID。设备模拟测试覆盖点击、切换、监听缓存、两段 WAV 和资源释放。
 
 ## 本机实测
 
@@ -107,7 +104,7 @@ Apple M5，CPU，ONNX Runtime，4 个推理线程。双人会议样例按真实�
 | 拦截的过期推理结果 / 返回给调用方的过期块 | 168 / 0 |
 | 输出采样点 / 结束时待处理任务 | 9,666,560 / 0 |
 
-本次达到推理 P95 低于 500 ms 的目标。首块耗时不含模型初始化与声卡播放。结果仅适用于这台机器、此次负载和测试样例，个别推理仍会超过 500 ms。
+首块耗时不含模型初始化与声卡播放。结果仅适用于这台机器、此次负载和测试样例，个别推理仍会超过 500 ms。
 
 输出时间线上共有 353.24 秒模型结果、108 秒 lost 静音、142.92 秒 gap 静音。每轮只有 10.24 秒，反复切人、跟丢和重获使尚未交付的语音失效，平均每轮约 2.42 秒标为 gap。时间线连续不代表每句话都完整。59 轮的离场区间均全静音，重获和切换后均恢复有声。
 
@@ -115,7 +112,7 @@ Apple M5，CPU，ONNX Runtime，4 个推理线程。双人会议样例按真实�
 
 ### 分离质量
 
-单轮回放用 --compare 对照两条上游演示音轨，包含各段内的补静音。下表为波形相关系数，参考音轨本身也是分离结果，数值不能解读成准确率。
+单轮回放用 `--compare` 对照两条上游演示音轨，包含各段内的补静音。下表为波形相关系数，参考音轨本身也是分离结果，数值不能解读成准确率。
 
 | 选择和区间 | 与左侧参考相关 | 与右侧参考相关 |
 | --- | ---: | ---: |

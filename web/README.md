@@ -1,12 +1,12 @@
-# DeepTalk Falcon Web
+# DeepTalk-Falcon Web
 
-[中文操作说明](../docs/web.zh-CN.md)
+[中文开发指南](../docs/web.zh-CN.md) · [Live demo](https://huyyxy.github.io/DeepTalk-Falcon/)
 
-Open the local app in desktop Chrome. Camera capture, face matching and ONNX inference run in the browser. No upload endpoint or external model service is required.
+Select a face to hear that person's voice from the microphone mix. Capture, face tracking and inference run in the browser. Live sessions do not create recordings. Use the [Python API](../docs/offline.zh-CN.md) to process video files and export WAVs.
 
 ## Run locally
 
-With Python 3.10+, Node.js 22+ and npm, run these commands from this directory.
+Install Python 3.10+, Node.js 22+ and npm. Run these commands from the `web/` directory.
 
 ```sh
 python3 ../tools/download_models.py
@@ -15,18 +15,14 @@ npm run build
 npm start
 ```
 
-Open [the local app](http://127.0.0.1:8173/) and click **EN**. The single downloader verifies both ONNX models and the Pikachu face resource from DeepTalk-Falcon v0.0.1. The build checks all three files. The [native runtime](native/README.md) is already compiled.
+Open [the local app](http://127.0.0.1:8173/) in desktop Chrome and click **EN**. Put on headphones and lower the volume before clicking **Start live listening**. Allow camera and microphone access, then select a face box or card. **Reduce two-speaker bleed** can help when two people stay in view. It adds latency and can attenuate the selected voice.
 
-- **Start live listening** requests camera and microphone access. Wear headphones, select them as your system output and turn down the volume before starting. Where supported, use the output menu below the video. Select a mirrored face box or card to hear the isolated voice automatically. Pause, switch faces or deselect to stop the old audio immediately. Resume starts from the current microphone input. A device change notification or output switch failure pauses playback. **End listening** releases the devices. Live sessions do not create recordings.
-- Default monitoring warms up full and cached windows and adjusts its hop from 400 ms to 1.28 s based on inference time. When multiple faces are visible at selection or reacquisition, the minimum is 640 ms to limit bleed. Enable **Reduce two-speaker bleed** when listening if two people are consistently visible. This uses a second estimate to attenuate competing speech and can also reduce the desired voice. It adds latency and uses live hops of 720 ms to 1.36 s. The monitor reports inference time, estimated delay, skipped hops and rebuffer events.
+## Development
 
-Serve the contents of `dist` over localhost or HTTPS. Serve .wasm as application/wasm and .mjs as JavaScript. For multithreaded WASM use the two isolation headers in [serve.mjs](serve.mjs). The local server supports offline use after building. Camera mode prefers WebGPU for visual features and falls back to WASM if unavailable. The separator uses WASM. Use the offline Python API for video files.
+- Run `npm run build` after changing `src/`, then refresh the page. The server only serves `dist/`. The [native runtime](native/README.md) is precompiled.
+- Run `npm test` for unit tests. For `npm run test:browser`, install Chrome and FFmpeg, prepare the [two-person fixture](../docs/offline.zh-CN.md#双人测试样例) and keep the server running. The test uses simulated devices and writes screenshots to `../.validation/web/`.
+- Use `node test/throughput.mjs` for inference speed, `node test/monitor.mjs` for playback coverage and `node test/quality.mjs` for voice separation. See [measurements and limitations](../docs/web-performance.zh-CN.md).
 
-## Tests
+## Deployment
 
-Run `npm test` for DSP and selection tests. With the local server running, Chrome installed and the two-person speech fixture prepared as in the [offline guide](../docs/offline.zh-CN.md), run `npm run test:browser`. FFmpeg prepares a simulated camera stream from the fixture. The browser test uses no physical devices. Outputs go to the project's .validation/web directory.
-
-
-## Performance checks
-
-With the local app running, use `node test/throughput.mjs` to compare cached and full visual encoding, and `node test/monitor.mjs` for simulated playback coverage. Set `DUAL=1` for the second-speaker mode. Run `node test/quality.mjs` for a fixed-window speech comparison using the pair fixture and both reference WAVs. See [measurements and limitations](../docs/web-performance.zh-CN.md).
+Serve `dist/` over HTTPS or localhost. Serve `.wasm` as `application/wasm` and `.mjs` as JavaScript. For multithreaded WASM, copy the isolation headers from [serve.mjs](serve.mjs). Visual encoding prefers WebGPU and falls back to WASM. The separator runs on WASM.

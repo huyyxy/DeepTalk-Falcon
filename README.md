@@ -1,33 +1,69 @@
-# DeepTalk Falcon
+# DeepTalk-Falcon
 
-从多人画面中选中一张脸，实时监听这个人的声音，或从视频文件中提取目标语音并导出 WAV。Web 端在浏览器本地实时监听。视频文件处理和 WAV 导出由 Python 接口提供。推理使用 ONNX Runtime，无需 PyTorch。
+根据指定人脸的口型，从多人混音中提取目标语音。Python 和浏览器都在本地运行 Falcon Small，使用 ONNX Runtime，无需 PyTorch。
 
-## 在线演示
+| 任务 | 入口 | 输出 |
+| --- | --- | --- |
+| [从视频提取语音](docs/offline.zh-CN.md) | `deeptalk-falcon` 或 `open_file()` | 每人一个与原音轨等长的 WAV |
+| [接入实时音视频](docs/streaming.zh-CN.md) | `open_stream()` 或 `deeptalk-falcon-live` | 带时间位置和状态的 PCM 块，摄像头演示可监听、录音 |
+| [在浏览器监听](docs/web.zh-CN.md) | [在线演示](https://huyyxy.github.io/DeepTalk-Falcon/) 或本地静态页面 | 实时播放，不保存录音 |
 
-[打开 DeepTalk Falcon Web](https://huyyxy.github.io/DeepTalk-Falcon/)。推荐使用桌面 Chrome。首次使用需下载模型和运行库，请戴好耳机再开启监听。音视频在浏览器本地处理。
+目标离开画面后，对应时段静音。遮挡、音画不同步或多人同时说话时可能串音。
 
-## 启动 Web
+## 准备模型
 
-准备 Python 3.10 或更高版本、Node.js 22 或更高版本和 npm。在仓库根目录运行以下命令。
+从仓库根目录运行。Python 和 Web 共用这一步，只需 Python 3.10+ 标准库。
 
 ```sh
 python3 tools/download_models.py
-cd web
-npm ci
-npm run build
-npm start
 ```
 
-用桌面版 Chrome 打开 [本地页面](http://127.0.0.1:8173/)。先戴好耳机并确认音频输出，再点击「开启实时监听」。允许摄像头和麦克风权限后，点击人脸即可收听。摄像头模式不生成录音文件。
+脚本将两份 ONNX 模型和 InspireFace 的 Pikachu 资源下载到 `weights/`，按[清单](weights/manifest.json)校验 SHA-256。重复运行会复用校验通过的文件。
 
-下载脚本从 [Hugging Face v0.0.1](https://huggingface.co/huyyxy/DeepTalk-Falcon/tree/main/v0.0.1) 获取两份 Falcon ONNX 模型和 InspireFace 人脸资源包 Pikachu，按清单校验 SHA-256 后保存到 `weights/`。已通过校验的模型会直接复用。模型来源和许可见[转换说明](docs/onnx-validation.zh-CN.md)及[第三方声明](web/notices/SOURCES.txt)。
+## Python
 
-## 文档
+在仓库根目录用 uv 安装开发版。已有虚拟环境可跳过第一行。
 
-- [Web 使用指南](docs/web.zh-CN.md) · [English Web guide](web/README.md)
-- [Python 文件处理](docs/offline.zh-CN.md) · [实时流式提取](docs/streaming.zh-CN.md)
-- [整体方案](docs/architecture.zh-CN.md) · [监听延迟和串音验证](docs/web-performance.zh-CN.md)
+```sh
+uv venv --python 3.11
+uv pip install -e .
+```
 
-## 发布演示
+将 `meeting.mp4` 换成带音轨的视频，运行以下命令选人导出。
 
-仅推送名称以 `v` 开头的 Git 标签（如 `v0.0.1`）时，GitHub Actions 才会运行测试、下载固定版本的模型、构建 Web 并发布到 GitHub Pages。普通分支推送不会部署。后续版本请在目标提交上创建新标签并推送该标签。Web 版本与模型版本独立，升级模型时需同步更新下载脚本和校验清单。
+```sh
+.venv/bin/deeptalk-falcon meeting.mp4 --choose --out result
+```
+
+打开 `result/face_*.jpg` 确认人脸，在终端输入对应 ID。例如输入 `1` 会生成 `result/speaker_1.wav`。接入实时流可直接调用 [`open_stream()`](docs/streaming.zh-CN.md#python-接口)。[摄像头演示](docs/streaming.zh-CN.md#摄像头演示)另需安装 `realtime` 依赖。
+
+## Web
+
+需要 Node.js 22+ 和 npm。只运行 Web 时可跳过 Python 包安装。
+
+```sh
+npm --prefix web ci
+npm --prefix web run build
+npm --prefix web start
+```
+
+用桌面版 Chrome 打开[本地页面](http://127.0.0.1:8173/)。戴好耳机，点击「开启实时监听」，允许访问摄像头和麦克风，再点击人脸。修改 `web/src/` 后重新构建并刷新页面。
+
+## 开发与测试
+
+完成对应端的依赖安装后，从仓库根目录运行。
+
+```sh
+# Python
+uv pip install pytest scipy
+.venv/bin/python -m pytest -q
+
+# Web
+npm --prefix web test
+```
+
+未准备[双人样例](docs/offline.zh-CN.md#双人测试样例)时，pytest 会跳过相关集成测试。
+
+- [架构与源码入口](docs/architecture.zh-CN.md) · [模型转换与验证](docs/onnx-validation.zh-CN.md)
+- [Web 测试与部署](docs/web.zh-CN.md) · [延迟与串音测量](docs/web-performance.zh-CN.md) · [English Web guide](web/README.md)
+- [Falcon 许可](weights/LICENSE-Falcon) · [第三方资源来源](web/notices/SOURCES.txt)

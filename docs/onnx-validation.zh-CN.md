@@ -1,6 +1,6 @@
 # Falcon Small 转换与推理验证
 
-2026 年 12 月 6 日完成固定 2 秒窗口的模型转换。Python 从同步口型和单声道混音生成 32,000 个目标语音采样点。Chrome 已验证两张图的计算结果。浏览器端的完整采集、频谱变换、播放和人物选择仍待实现。
+本文记录原始 ONNX 图的转换和数值验证。只需运行项目时，按 [README](../README.md#准备模型) 下载模型即可。浏览器构建会改写视觉图，相关测试见 [Web 性能与串音验证](web-performance.zh-CN.md)。
 
 ## 模型文件
 
@@ -15,16 +15,18 @@
 
 ## 运行与复测
 
-在项目根目录执行，建议 Python 3.10 或 3.11。仅使用已生成模型时只需运行以下命令。
+从仓库根目录运行。已按 README 安装 Python 包时，直接执行最后一行。只验证底层模型时可用以下最小环境。
 
 ```sh
+uv venv --python 3.11
+uv pip install -r requirements.txt
 python3 tools/download_models.py
-python3 -m pip install -r requirements.txt
-export PYTHONPATH="$PWD/src"
-python3 tests/verify.py
+PYTHONPATH=src .venv/bin/python tests/verify.py
 ```
 
-在设置了上述环境变量的 Python 环境中，可直接传入已对齐的音频和嘴部图像。以下用静音检查接口。实际使用时替换为同步的 16 kHz 单声道 float32 数组及 25 fps 的灰度嘴部图像。
+### 单窗推理
+
+以下示例用静音检查形状。只安装最小依赖时，用 `PYTHONPATH=src .venv/bin/python` 启动解释器。实际输入为同步的 16 kHz 单声道 float32 音频和 25 fps 灰度口型图。
 
 ```python
 import numpy as np
@@ -37,28 +39,33 @@ target = model.infer(audio, mouth)
 assert target.shape == (32000,)
 ```
 
-如需从官方权重重新构建，执行以下命令。转换会重新生成两张图和清单。
+### 浏览器数值对照
+
+安装桌面版 Chrome 和 [Web 依赖](../README.md#web)后，直接复用 Web 项目锁定的 ONNX Runtime Web。此测试无需启动本地服务。
 
 ```sh
-python3 -m pip install -r tools/onnx/requirements.txt
-python3 tools/onnx/download.py
-python3 tools/onnx/convert.py
+uv pip install playwright
+PYTHONPATH=src .venv/bin/python tests/verify.py --web-dist web/node_modules/onnxruntime-web/dist
 ```
 
-可选的浏览器复测使用已安装的 Google Chrome。测试以 Playwright 拦截请求并提供本地模型和运行库。
+### 会议样例对照
+
+脚本将 [Falcon 会议样例](https://cslikai.cn/Falcon/)和 OpenCV Zoo 的 YuNet 下载到 `.validation/` 并校验哈希。
 
 ```sh
-python3 -m pip install playwright
-npm install --prefix .validation --no-save onnxruntime-web@1.23.2
-PYTHONPATH=src python3 tests/verify.py --web-dist .validation/node_modules/onnxruntime-web/dist
-```
-
-可选的真实样例复测从 [Falcon 项目演示](https://cslikai.cn/Falcon/)下载小型会议样例，并从 OpenCV Zoo 下载 YuNet。文件保存在已忽略的 .validation 目录，复测前校验哈希。
-
-```sh
-python3 -m pip install scipy==1.15.3 opencv-python==4.11.0.86
+uv pip install scipy==1.15.3 opencv-python==4.11.0.86
 python3 tests/fetch_meeting.py
-PYTHONPATH=src python3 tests/meeting.py
+PYTHONPATH=src .venv/bin/python tests/meeting.py
+```
+
+### 从原始权重重新构建
+
+仅在修改模型转换逻辑时需要。[转换工具](../tools/onnx/convert.py)会重新写入 `weights/` 下的两张图和 `manifest.json`。
+
+```sh
+uv pip install -r tools/onnx/requirements.txt
+.venv/bin/python tools/onnx/download.py
+.venv/bin/python tools/onnx/convert.py
 ```
 
 ## 实测结果与边界
@@ -73,7 +80,7 @@ Apple M5，NumPy 1.26.4，ONNX 1.21.0，ONNX Runtime 和 ONNX Runtime Web 1.23.2
 | 目标频谱相对 L2 误差 | 1.14 × 10⁻⁶ |
 | 静音输入输出峰值 | 3.48 × 10⁻⁶ |
 
-为降低浏览器长序列浮点累加误差，归一化按维度依次求均值。相对误差以 CPU 输出范数为分母。单线程 WASM 超出 500 ms 滑窗步长。CPU 短测有余量，尚未验证长期端到端实时性。
+为降低浏览器长序列浮点累加误差，归一化按维度依次求均值。相对误差以 CPU 输出范数为分母。这些耗时只覆盖单窗推理。连续回放结果见 [Python 实时流](streaming.zh-CN.md#本机实测)。
 
 会议样例取前 20 秒的左声道，以 YuNet 双嘴角定位，按脸宽平滑裁剪。10 个互不重叠的 2 秒窗口连续拼接。与官方 falcon.wav 的 Pearson 波形相关系数如下。
 

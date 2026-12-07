@@ -1,5 +1,8 @@
 import { crop, detect } from "./media.js";
 import { windowData, stitch, competitor } from "./dsp.js";
+
+const MAX_FACE_GAP = 4800; // 300 ms at 16 kHz
+
 export class Live {
   constructor(s, video) {
     this.s = s;
@@ -196,12 +199,21 @@ export class Live {
   follow(face, at, canvas) {
     if (!this.id) return;
     // Distinguish a late verified observation from an actual missing face.
-    const tolerance = face && !this.missing ? 4800 : 2400;
+    const tolerance = face && !this.missing ? MAX_FACE_GAP : 2400;
     if (this.seen !== undefined && at - this.seen > tolerance) this.lose(at);
     this.missing = !face;
     if (!face) {
       this.streak = 0;
       if (this.seen === undefined) this.lose(at);
+      return;
+    }
+    // A burst of old detections can be closely spaced but far behind audio.
+    if (
+      (this.lost || this.seen === undefined) &&
+      this.end - at > MAX_FACE_GAP
+    ) {
+      this.lose(this.end);
+      this.streak = 0;
       return;
     }
     if (this.lost) {

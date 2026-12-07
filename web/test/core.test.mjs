@@ -148,6 +148,41 @@ test("reject missing, switched and fragmented competing tracks", () => {
   points.splice(6, 6);
   assert.equal(check(), undefined);
 });
+test("delayed detections cannot restore tracking after a video stall", () => {
+  const live = Object.assign(Object.create(Live.prototype), {
+    s: { state() {} },
+    id: 1,
+    version: 0,
+    end: 0,
+    seen: 0,
+    lastDelivery: 0,
+    nodes: new Set(),
+    points: [],
+    ring: new Float32Array(128000),
+    audio: new Float32Array(0),
+  });
+  for (let start = 0; start < 16000; start += 256)
+    live.receive({ start, samples: new Float32Array(256) });
+  assert.equal(live.lost, true);
+
+  const face = { id: 1, roi: [40, 40, 20] };
+  for (const at of [1280, 1920, 2560]) {
+    live.follow(face, at);
+    assert.equal(live.streak, 0);
+  }
+  assert.equal(live.lost, true);
+  assert.equal(live.points.length, 0);
+
+  // The 300 ms limit is inclusive, measured against the microphone clock.
+  const boundary = live.end - 4800;
+  live.follow(face, boundary - 1);
+  assert.equal(live.streak, 0);
+  live.follow(face, boundary);
+  live.follow(face, boundary + 640);
+  assert.equal(live.streak, 2);
+  assert.equal(live.lost, true);
+});
+
 test("ring stays sample accurate over wrap and discontinuity", () => {
   const live = Object.assign(Object.create(Live.prototype), {
     s: {},

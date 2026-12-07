@@ -80,3 +80,20 @@ npm --prefix web test
   year      = {2026}
 }
 ```
+
+人脸检测、跟踪和身份匹配使用 [InspireFace](https://github.com/HyperInspire/InspireFace) SDK 及其 Pikachu 模型包。以下为软件和模型的 BibTeX 引用，模型文件的 SHA-256 见[校验清单](weights/manifest.json)。
+
+```bibtex
+@misc{hyperinspire_inspireface,
+  author = {{HyperInspire}},
+  title  = {{InspireFace}: Cross-Platform Face Recognition SDK},
+  url    = {https://github.com/HyperInspire/InspireFace}
+}
+
+@misc{hyperinspire_pikachu,
+  author = {{HyperInspire}},
+  title  = {{Pikachu}: Model Pack for {InspireFace}},
+  url    = {https://github.com/HyperInspire/InspireFace#preparation},
+  note   = {Model pack version 4.0}
+}
+```

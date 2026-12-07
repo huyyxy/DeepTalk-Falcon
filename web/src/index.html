@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DeepTalk Falcon · 人声提取</title>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="brand">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" rx="11" fill="#345af8" />
+            <path
+              d="M8 13h22l-4 5H15l5 5-3 7zM21 21h5l-5 6z"
+              fill="white"
+            /></svg
+          >DeepTalk <b>Falcon</b>
+        </div>
+        <span class="private"
+          ><i data-icon="shield"></i><span data-t="local"></span
+        ></span>
+        <button id="lang">EN</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="heading">
+        <div>
+          <h1 id="title" data-t="title"></h1>
+          <p id="lead" data-t="lead"></p>
+        </div>
+        <div id="engine">
+          <span class="dot"></span><span id="model">Falcon Small</span
+          ><small>ONNX</small>
+        </div>
+      </div>
+      <div class="workspace">
+        <section class="viewer">
+          <div class="bar">
+            <h2>
+              <i data-icon="video"></i><span id="source" data-t="source"></span>
+            </h2>
+            <span class="filename" id="name"></span
+            ><button hidden id="stop" class="link" data-t="stop"></button>
+          </div>
+          <div id="stage">
+            <div id="welcome">
+              <canvas id="art" aria-hidden="true"></canvas>
+              <div class="intro">
+                <div class="upload"><i data-icon="headphones"></i></div>
+                <h3 data-t="drop"></h3>
+                <p data-t="tip"></p>
+                <div class="actions">
+                  <button id="camera" class="primary">
+                    <i data-icon="camera"></i><span data-t="camera"></span>
+                  </button>
+                  <button id="pick">
+                    <i data-icon="folder"></i><span data-t="pick"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div id="screen" hidden>
+              <canvas id="frame"></canvas>
+              <div id="boxes"></div>
+            </div>
+            <video id="feed" muted playsinline hidden></video>
+          </div>
+          <div id="route" hidden>
+            <i data-icon="headphones"></i><span data-t="route"></span>
+            <select hidden id="sink" aria-labelledby="routeLabel"></select>
+            <span id="routeLabel" data-t="outputDevice"></span>
+          </div>
+          <div class="transport" id="transport" hidden>
+            <i data-icon="clock"></i><span id="position">00:00</span
+            ><input
+              id="seek"
+              type="range"
+              min="0"
+              max="1"
+              value="0"
+              disabled
+              aria-label="Seek"
+            /><span id="duration">00:00</span>
+          </div>
+        </section>
+        <aside>
+          <div class="bar">
+            <h2>
+              <i data-icon="user"></i><span data-t="faces"></span
+              ><span id="count">0</span>
+            </h2>
+            <button class="link" id="clear" disabled data-t="clear"></button>
+          </div>
+          <div class="people">
+            <div id="empty">
+              <i data-icon="focus"></i><strong data-t="empty"></strong>
+              <p data-t="emptyHint"></p>
+            </div>
+            <div id="list"></div>
+          </div>
+          <div class="target">
+            <div id="status" role="status"></div>
+            <div class="meter"><span id="level"></span></div>
+            <div id="quality" hidden>
+              <label
+                ><input type="checkbox" id="enhance" /><span
+                  data-t="enhance"
+                ></span
+              ></label>
+              <p id="qualityNote"></p>
+            </div>
+            <div id="live" hidden>
+              <button class="primary" id="pause" disabled></button>
+              <p id="perf"></p>
+            </div>
+            <button hidden id="sample" class="sample" data-t="sample"></button
+            ><button hidden disabled id="run" class="primary">
+              <i data-icon="wave"></i><span id="runLabel"></span>
+            </button>
+          </div>
+        </aside>
+      </div>
+      <section class="results" id="results" hidden>
+        <div class="bar">
+          <h2><i data-icon="wave"></i><span data-t="output"></span></h2>
+          <small>WAV　16 kHz　MONO</small>
+        </div>
+        <div id="tracks"><p id="hint" data-t="hint"></p></div>
+      </section>
+      <p class="error" id="error" role="alert"></p>
+      <input
+        type="file"
+        id="file"
+        accept="video/*,.mkv,.mov,.webm,.mp4"
+        hidden
+      />
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

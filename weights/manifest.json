@@ -1,0 +1,110 @@
+{
+  "source": "JusperLee/Falcon",
+  "revision": "e50af93425c65dfabf15a7f6ea62991c5b632838",
+  "checkpoint_sha256": "a1888b5a3484a38a68c42d1a0e73334b1f2e7924c6e6444b2cfdd27becce928c",
+  "opset": 17,
+  "dtype": "float32",
+  "models": [
+    {
+      "file": "falcon_visual.onnx",
+      "sha256": "a3381df7677c7801202e60c0e01e77200621f7bf15c538910d6560f5758df130",
+      "inputs": {
+        "mouth": [
+          1,
+          1,
+          50,
+          88,
+          88
+        ]
+      },
+      "outputs": {
+        "visual": [
+          1,
+          512,
+          50
+        ]
+      },
+      "used": 117,
+      "excluded": [
+        "frontend3D.1.num_batches_tracked",
+        "trunk.layer1.0.bn1.num_batches_tracked",
+        "trunk.layer1.0.bn2.num_batches_tracked",
+        "trunk.layer1.1.bn1.num_batches_tracked",
+        "trunk.layer1.1.bn2.num_batches_tracked",
+        "trunk.layer2.0.bn1.num_batches_tracked",
+        "trunk.layer2.0.bn2.num_batches_tracked",
+        "trunk.layer2.0.downsample.1.num_batches_tracked",
+        "trunk.layer2.1.bn1.num_batches_tracked",
+        "trunk.layer2.1.bn2.num_batches_tracked",
+        "trunk.layer3.0.bn1.num_batches_tracked",
+        "trunk.layer3.0.bn2.num_batches_tracked",
+        "trunk.layer3.0.downsample.1.num_batches_tracked",
+        "trunk.layer3.1.bn1.num_batches_tracked",
+        "trunk.layer3.1.bn2.num_batches_tracked",
+        "trunk.layer4.0.bn1.num_batches_tracked",
+        "trunk.layer4.0.bn2.num_batches_tracked",
+        "trunk.layer4.0.downsample.1.num_batches_tracked",
+        "trunk.layer4.1.bn1.num_batches_tracked",
+        "trunk.layer4.1.bn2.num_batches_tracked"
+      ]
+    },
+    {
+      "file": "falcon_separator.onnx",
+      "sha256": "5be43005f86f449972586c5f8ff5035cd3296c9be881e74c15fadb63f8fb2250",
+      "inputs": {
+        "spectrum": [
+          1,
+          3,
+          251,
+          129
+        ],
+        "visual": [
+          1,
+          512,
+          50
+        ]
+      },
+      "outputs": {
+        "target": [
+          1,
+          2,
+          252,
+          129
+        ]
+      },
+      "used": 502,
+      "excluded": [
+        "separator.audio_net.concat_layers.2.global_embedding.conv.weight",
+        "separator.audio_net.concat_layers.2.global_embedding.norm.cumulate_ln.bias",
+        "separator.audio_net.concat_layers.2.global_embedding.norm.cumulate_ln.gain",
+        "separator.audio_net.concat_layers.2.global_embedding.norm.global_layer_norm.norm.bias",
+        "separator.audio_net.concat_layers.2.global_embedding.norm.global_layer_norm.norm.weight",
+        "separator.audio_net.concat_layers.2.global_gate.conv.weight",
+        "separator.audio_net.concat_layers.2.global_gate.norm.cumulate_ln.bias",
+        "separator.audio_net.concat_layers.2.global_gate.norm.cumulate_ln.gain",
+        "separator.audio_net.concat_layers.2.global_gate.norm.global_layer_norm.norm.bias",
+        "separator.audio_net.concat_layers.2.global_gate.norm.global_layer_norm.norm.weight",
+        "separator.audio_net.concat_layers.2.local_embedding.conv.weight",
+        "separator.audio_net.concat_layers.2.local_embedding.norm.cumulate_ln.bias",
+        "separator.audio_net.concat_layers.2.local_embedding.norm.cumulate_ln.gain",
+        "separator.audio_net.concat_layers.2.local_embedding.norm.global_layer_norm.norm.bias",
+        "separator.audio_net.concat_layers.2.local_embedding.norm.global_layer_norm.norm.weight",
+        "separator.video_net.projection.norm.num_batches_tracked",
+        "spk_pool_proj.proj.0.bias",
+        "spk_pool_proj.proj.0.weight",
+        "spk_pool_proj.proj.2.bias",
+        "spk_pool_proj.proj.2.weight",
+        "spk_pool_proj.temporal_attn.0.bias",
+        "spk_pool_proj.temporal_attn.0.weight",
+        "spk_pool_proj.temporal_attn.2.weight"
+      ]
+    }
+  ],
+  "sample_rate": 16000,
+  "window_samples": 32000,
+  "fps": 25,
+  "mouth_mean": 0.421,
+  "mouth_std": 0.165,
+  "fft": 256,
+  "hop": 128
+}

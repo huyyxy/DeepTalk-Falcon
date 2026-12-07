@@ -1,0 +1,21 @@
+{
+  "name": "deeptalk-falcon-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "start": "node serve.mjs",
+    "test:browser": "node test/browser.mjs"
+  },
+  "dependencies": {
+    "onnxruntime-web": "1.23.2",
+    "fft.js": "4.0.4",
+    "mediabunny": "^1.32.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright-core": "^1.55.0",
+    "prettier": "^3.5.0"
+  }
+}

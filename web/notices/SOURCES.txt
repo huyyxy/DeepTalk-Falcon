@@ -1,0 +1,5 @@
+DeepTalk-ASD local source revision 363ba3b (AudioWorklet, native build and bridge adapted for Falcon).
+InspireFace fb12ebedbb3b4f57756188e8d3ec8928adba8cbf and 3rdparty 4f30a305ffdd3d3034d3932ee256f580c321d2f1.
+Pikachu from the DeepTalk-ASD model snapshot d503621d075b63d9fa8cc5d4a3ba59ce51bd7905.
+Falcon Small from JusperLee/Falcon e50af93425c65dfabf15a7f6ea62991c5b632838.
+Mediabunny 1.66.5 (MPL-2.0) is included unmodified in the bundle. Corresponding source is available at https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.5.tgz

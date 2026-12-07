@@ -1,0 +1,34 @@
+.venv/
+__pycache__/
+*.pyc
+.validation/
+weights/*.pt
+node_modules/
+.ruff_cache/
+weights/Pikachu
+.pytest_cache/
+*.egg-info/
+web/dist/
+
+# Local configuration and secrets
+.DS_Store
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.log
+
+# Local builds, test outputs and captures
+/build/
+/dist/
+.coverage*
+htmlcov/
+*.wav
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.raw

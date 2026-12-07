@@ -1,0 +1,5 @@
+-r requirements.txt
+numpy==1.26.4
+opencv-python==4.11.0.86
+inspireface==1.2.4.post3
+av==18.1.1

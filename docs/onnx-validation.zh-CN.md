@@ -1,0 +1,85 @@
+# Falcon Small 转换与推理验证
+
+2026 年 12 月 6 日完成固定 2 秒窗口的模型转换。Python 从同步口型和单声道混音生成 32,000 个目标语音采样点。Chrome 已验证两张图的计算结果。浏览器端的完整采集、频谱变换、播放和人物选择仍待实现。
+
+## 模型文件
+
+| 文件 | 大小 | FP32 张量形状 |
+| --- | ---: | --- |
+| [视觉编码器](../weights/falcon_visual.onnx) | 44,787,901 字节 | mouth [1,1,50,88,88] → visual [1,512,50] |
+| [视听分离器](../weights/falcon_separator.onnx) | 2,582,333 字节 | spectrum [1,3,251,129] 和 visual [1,512,50] → target [1,2,252,129] |
+
+[模型清单](../weights/manifest.json)记录 SHA-256、参数、接口和排除项。两张图采用 ONNX opset 17、IR 9。原始权重来自 [JusperLee/Falcon 固定快照](https://huggingface.co/JusperLee/Falcon/tree/e50af93425c65dfabf15a7f6ea62991c5b632838)，结构依据 [Falcon Studio a591f63](https://github.com/JusperLee/Falcon/tree/a591f6378a590bab6e1c8c293d00ff148ac025b6/studio)。沿用上游 [Apache 2.0 许可](../weights/LICENSE-Falcon)。本项目将原始网络重建为静态计算图，并将 STFT 和逆变换移到图外。
+
+转换程序先核验固定归档的 SHA-256，再通过受限读取器把张量直接映射为 NumPy 数组。归档中的类型名只用于匹配白名单。662 个状态条目中，视觉图使用 117 个，分离图使用 502 个。其余 43 个包括 21 个批归一化计数器、7 个训练投影头条目和 15 个上游前向未调用的 concat_layers.2 条目。两张图通过 ONNX 完整检查，重复转换的 SHA-256 一致。从转换到验证均未安装或调用 PyTorch。
+
+## 运行与复测
+
+在项目根目录执行，建议 Python 3.10 或 3.11。仅使用已生成模型时只需运行以下命令。
+
+```sh
+python3 -m pip install -r requirements.txt
+export PYTHONPATH="$PWD/src"
+python3 tests/verify.py
+```
+
+在设置了上述环境变量的 Python 环境中，可直接传入已对齐的音频和嘴部图像。以下用静音检查接口。实际使用时替换为同步的 16 kHz 单声道 float32 数组及 25 fps 的灰度嘴部图像。
+
+```python
+import numpy as np
+from deeptalk_falcon import Falcon
+
+model = Falcon("weights")
+audio = np.zeros(32000, dtype=np.float32)
+mouth = np.full((50, 96, 96), 107, dtype=np.uint8)
+target = model.infer(audio, mouth)
+assert target.shape == (32000,)
+```
+
+如需从官方权重重新构建，执行以下命令。转换会重新生成两张图和清单。
+
+```sh
+python3 -m pip install -r tools/onnx/requirements.txt
+python3 tools/onnx/download.py
+python3 tools/onnx/convert.py
+```
+
+可选的浏览器复测使用已安装的 Google Chrome。测试以 Playwright 拦截请求并提供本地模型和运行库。
+
+```sh
+python3 -m pip install playwright
+npm install --prefix .validation --no-save onnxruntime-web@1.23.2
+PYTHONPATH=src python3 tests/verify.py --web-dist .validation/node_modules/onnxruntime-web/dist
+```
+
+可选的真实样例复测从 [Falcon 项目演示](https://cslikai.cn/Falcon/)下载小型会议样例，并从 OpenCV Zoo 下载 YuNet。文件保存在已忽略的 .validation 目录，复测前校验哈希。
+
+```sh
+python3 -m pip install scipy==1.15.3 opencv-python==4.11.0.86
+python3 tests/fetch_meeting.py
+PYTHONPATH=src python3 tests/meeting.py
+```
+
+## 实测结果与边界
+
+Apple M5，NumPy 1.26.4，ONNX 1.21.0，ONNX Runtime 和 ONNX Runtime Web 1.23.2，Chrome 158。用固定随机输入对比同一组预处理张量。CPU 验证还覆盖频谱往返、静音、口型反转、重复运行及波形长度。
+
+| 指标 | 结果 |
+| --- | ---: |
+| CPU 4 线程预热后 5 次完整推理中位耗时 | 284.3 ms |
+| Chrome 单线程 WASM 单次两图耗时，不含图外处理 | 1,646.4 ms |
+| 视觉特征相对 L2 误差 | 2.25 × 10⁻⁷ |
+| 目标频谱相对 L2 误差 | 1.14 × 10⁻⁶ |
+| 静音输入输出峰值 | 3.48 × 10⁻⁶ |
+
+为降低浏览器长序列浮点累加误差，归一化按维度依次求均值。相对误差以 CPU 输出范数为分母。单线程 WASM 超出 500 ms 滑窗步长。CPU 短测有余量，尚未验证长期端到端实时性。
+
+会议样例取前 20 秒的左声道，以 YuNet 双嘴角定位，按脸宽平滑裁剪。10 个互不重叠的 2 秒窗口连续拼接。与官方 falcon.wav 的 Pearson 波形相关系数如下。
+
+| 对照 | 相关系数 |
+| --- | ---: |
+| 原混音 | 0.6814 |
+| 同步口型的 ONNX 输出 | 0.9296 |
+| 口型循环错移 10 秒的 ONNX 输出 | 0.4213 |
+
+该对照表明模型对同步口型有响应。官方演示输出与独立干净人声有区别，口型裁剪和分窗也可能不同。不能由此推断分离准确率、SI-SDR 改善量或与上游逐样本等价。测试没有验证多人 ID 跟踪。

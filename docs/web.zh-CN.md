@@ -9,6 +9,7 @@
 新环境需要 Node.js 22 或更高版本、npm、[两张 Falcon ONNX 图和清单](onnx-validation.zh-CN.md)，以及 InspireFace 的 Pikachu 资源。项目中已包含重新编译的 [WASM 桥](../web/native/README.md)。从仓库根目录运行以下命令。
 
 ```sh
+python3 tools/download_models.py
 python3 tools/download_face.py
 cd web
 npm ci

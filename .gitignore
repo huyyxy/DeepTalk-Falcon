@@ -32,3 +32,6 @@ htmlcov/
 *.mkv
 *.webm
 *.raw
+
+# Downloaded Falcon models
+*.onnx

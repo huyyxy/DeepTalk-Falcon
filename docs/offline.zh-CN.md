@@ -20,11 +20,12 @@
 | --all | 逐个导出所有检测到的人物 |
 | --overwrite | 允许替换同名结果。默认保护已有文件 |
 
-在新环境中建议使用 Python 3.11。以下命令以项目根目录作为工作目录，并使用仓库中的两张 ONNX 图和清单。
+在新环境中建议使用 Python 3.11。以下命令以项目根目录作为工作目录，按仓库清单下载并验证两张 ONNX 图。
 
 ```sh
 uv venv --python 3.11
 uv pip install -e .
+.venv/bin/python tools/download_models.py
 .venv/bin/python tools/download_face.py
 ```
 

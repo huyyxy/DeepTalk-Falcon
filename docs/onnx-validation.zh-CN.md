@@ -6,8 +6,8 @@
 
 | 文件 | 大小 | FP32 张量形状 |
 | --- | ---: | --- |
-| [视觉编码器](../weights/falcon_visual.onnx) | 44,787,901 字节 | mouth [1,1,50,88,88] → visual [1,512,50] |
-| [视听分离器](../weights/falcon_separator.onnx) | 2,582,333 字节 | spectrum [1,3,251,129] 和 visual [1,512,50] → target [1,2,252,129] |
+| [视觉编码器](https://huggingface.co/huyyxy/DeepTalk-Falcon/resolve/main/v0.0.1/falcon_visual.onnx) | 44,787,901 字节 | mouth [1,1,50,88,88] → visual [1,512,50] |
+| [视听分离器](https://huggingface.co/huyyxy/DeepTalk-Falcon/resolve/main/v0.0.1/falcon_separator.onnx) | 2,582,333 字节 | spectrum [1,3,251,129] 和 visual [1,512,50] → target [1,2,252,129] |
 
 [模型清单](../weights/manifest.json)记录 SHA-256、参数、接口和排除项。两张图采用 ONNX opset 17、IR 9。原始权重来自 [JusperLee/Falcon 固定快照](https://huggingface.co/JusperLee/Falcon/tree/e50af93425c65dfabf15a7f6ea62991c5b632838)，结构依据 [Falcon Studio a591f63](https://github.com/JusperLee/Falcon/tree/a591f6378a590bab6e1c8c293d00ff148ac025b6/studio)。沿用上游 [Apache 2.0 许可](../weights/LICENSE-Falcon)。本项目将原始网络重建为静态计算图，并将 STFT 和逆变换移到图外。
 
@@ -18,6 +18,7 @@
 在项目根目录执行，建议 Python 3.10 或 3.11。仅使用已生成模型时只需运行以下命令。
 
 ```sh
+python3 tools/download_models.py
 python3 -m pip install -r requirements.txt
 export PYTHONPATH="$PWD/src"
 python3 tests/verify.py

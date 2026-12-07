@@ -4,11 +4,12 @@ P2 在 Python 库中提供实时会话。人脸跟踪使用 InspireFace，本地
 
 ## 运行摄像头演示
 
-当前工作区已装好依赖和模型，从项目根目录执行最后一行即可。新环境请先按[转换说明](onnx-validation.zh-CN.md)准备两张 ONNX 图，随后执行以下命令。
+当前工作区已装好依赖和模型，从项目根目录执行最后一行即可。新环境请执行以下命令下载模型并启动演示。
 
 ```sh
 uv venv --python 3.11
 uv pip install -e '.[realtime]'
+.venv/bin/python tools/download_models.py
 .venv/bin/python tools/download_face.py
 .venv/bin/deeptalk-falcon-live --monitor --record session-01
 ```

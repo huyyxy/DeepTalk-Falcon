@@ -67,3 +67,16 @@ npm --prefix web test
 - [架构与源码入口](docs/architecture.zh-CN.md) · [模型转换与验证](docs/onnx-validation.zh-CN.md)
 - [Web 测试与部署](docs/web.zh-CN.md) · [延迟与串音测量](docs/web-performance.zh-CN.md) · [English Web guide](web/README.md)
 - [Falcon 许可](weights/LICENSE-Falcon) · [第三方资源来源](web/notices/SOURCES.txt)
+
+## 引用
+
+本项目使用 [Falcon](https://github.com/JusperLee/Falcon) 的模型和权重。若在研究中使用，请引用原论文。
+
+```bibtex
+@inproceedings{sang2026falcon,
+  title     = {Efficient Streaming Audio-Visual Target Speaker Extraction for Real-World Acoustic Scenes},
+  author    = {Sang, Wendi and Li, Kai and Li, Yifan and Huang, Jianqiang and Hu, Xiaolin},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2026}
+}
+```

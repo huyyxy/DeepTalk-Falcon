@@ -3,6 +3,21 @@ import { windowData, stitch, competitor } from "./dsp.js";
 
 const MAX_FACE_GAP = 4800; // 300 ms at 16 kHz
 
+// Use the current frame size even if the camera rotates or changes mode.
+export function drawCameraFrame(canvas, source) {
+  const width = source.displayWidth ?? source.videoWidth;
+  const height = source.displayHeight ?? source.videoHeight;
+  if (!width || !height) return false;
+  const w = Math.min(width, 720);
+  const h = Math.max(1, Math.round((w * height) / width));
+  if (canvas.width !== w) canvas.width = w;
+  if (canvas.height !== h) canvas.height = h;
+  canvas
+    .getContext("2d", { willReadFrequently: true })
+    .drawImage(source, 0, 0, w, h);
+  return true;
+}
+
 export class Live {
   constructor(s, video) {
     this.s = s;
@@ -47,7 +62,12 @@ export class Live {
     );
     s.onStage?.("camera");
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 960 }, frameRate: { ideal: 25 } },
+      video: {
+        width: { ideal: 1280 },
+        frameRate: { ideal: 25 },
+        // Prefer native modes over browser cropping, allowing fallback.
+        advanced: [{ resizeMode: "none" }],
+      },
       audio: { channelCount: 1, echoCancellation: true },
     });
     if (this.closed) {
@@ -90,11 +110,9 @@ export class Live {
       }
       last = ctx.currentTime;
     }, 3000);
-    const w = Math.min(video.videoWidth, 720),
-      h = Math.round((w * video.videoHeight) / video.videoWidth);
     // Keep the last displayed frame immutable during a click. While the worker
     // is busy keep just the newest pending frame, not a queue of old images.
-    const pool = Array.from({ length: 3 }, () => new OffscreenCanvas(w, h));
+    const pool = Array.from({ length: 3 }, () => new OffscreenCanvas(1, 1));
     let pending,
       tracking = false;
     const track = async () => {
@@ -123,9 +141,10 @@ export class Live {
     };
     const capture = (source) => {
       const canvas = pending?.canvas ?? pool.pop();
-      canvas
-        .getContext("2d", { willReadFrequently: true })
-        .drawImage(source, 0, 0, w, h);
+      if (!drawCameraFrame(canvas, source)) {
+        if (!pending) pool.push(canvas);
+        return;
+      }
       pending = { canvas, at: Math.round(ctx.currentTime * 16000) };
       track();
     };

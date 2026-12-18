@@ -389,6 +389,7 @@ h2 i {
   min-height: 360px;
 }
 #welcome,
+#loader,
 #art,
 #boxes,
 .intro {
@@ -576,6 +577,192 @@ h3 {
   background: var(--emerald-bright);
   color: #052e16;
   border-color: transparent;
+}
+
+/* In-stage model loading progress overlay */
+#loader {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(
+      ellipse 70% 58% at 50% 24%,
+      rgba(43, 84, 246, 0.22),
+      transparent 70%
+    ),
+    radial-gradient(rgba(186, 210, 255, 0.08) 1px, transparent 1px) 0 0 / 20px
+      20px;
+}
+.loader-card {
+  width: min(410px, 100%);
+  padding: 22px 24px 20px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow:
+    0 20px 44px -16px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #f8fafc;
+}
+.loader-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.loader-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.loader-title-wrap strong {
+  font-size: 15px;
+  font-weight: 620;
+  color: #f8fafc;
+  letter-spacing: -0.01em;
+}
+.spinner {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid rgba(148, 163, 184, 0.25);
+  border-top-color: #38bdf8;
+  animation: spin 0.85s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+#loaderPct {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #7dd3fc;
+  flex: none;
+}
+.loader-track {
+  height: 6px;
+  margin: 14px 0 16px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+#loaderFill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3b66f5 0%, #38bdf8 65%, #34d399 100%);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+  transition: width 180ms var(--ease);
+}
+.loader-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.loader-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 12.5px;
+}
+.loader-list li.active {
+  border-color: rgba(56, 189, 248, 0.3);
+  background: rgba(56, 189, 248, 0.08);
+}
+.loader-list li.done {
+  border-color: rgba(52, 211, 153, 0.24);
+  background: rgba(52, 211, 153, 0.07);
+}
+.m-name {
+  color: #e2e8f0;
+  font-weight: 520;
+}
+.m-state {
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.loader-list li.active .m-state {
+  color: #7dd3fc;
+}
+.loader-list li.done .m-state {
+  color: #34d399;
+  font-weight: 600;
+}
+.loader-note {
+  margin-top: 13px;
+  font-size: 12px;
+  color: #94a3b8;
+  text-align: left;
+  text-wrap: pretty;
+}
+
+/* Dual-channel live audio waveforms */
+#waves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--stage-edge);
+  border-top: 1px solid var(--stage-edge);
+}
+.wave-ch {
+  background: rgba(10, 18, 35, 0.96);
+  padding: 10px 16px 11px;
+  min-width: 0;
+}
+.wave-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 6px;
+}
+.wave-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.wave-dot.mic {
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+}
+.wave-dot.out {
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.6);
+}
+.wave-name {
+  font-size: 12px;
+  font-weight: 560;
+  color: #cbd5e1;
+}
+.wave-db {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #94a3b8;
+}
+.wave-ch canvas {
+  display: block;
+  width: 100%;
+  height: 36px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.025);
 }
 
 /* Route bar integrated into dark viewer bottom */
@@ -955,6 +1142,12 @@ h3 {
   .guide li {
     flex: none;
   }
+  #waves {
+    grid-template-columns: 1fr;
+  }
+  .loader-card {
+    padding: 16px 18px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -962,7 +1155,11 @@ h3 {
   .dot,
   .box,
   .person::after,
-  #level {
+  #level,
+  #loaderFill {
     transition: none;
+  }
+  .spinner {
+    animation: none;
   }
 }

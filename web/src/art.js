@@ -1,14 +1,3 @@
-const icons = {
-  shield: "M12 2 3 6v5q0 7 9 11 9-4 9-11V6z M8 12l3 3 5-6",
-  video: "M3 5h18v14H3z M10 9l5 3-5 3z",
-  camera: "M3 6h12v12H3z M15 10l6-4v12l-6-4",
-  headphones:
-    "M3 15v-3a9 9 0 0 1 18 0v3 M3 14q0-2 2-2h2v9H5q-2 0-2-2z M21 14q0-2-2-2h-2v9h2q2 0 2-2z",
-  user: "M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M3 21q0-6 8-6t8 6 M17 5q5 3 0 6 M19 15q3 1 3 5",
-  focus:
-    "M3 8V3h5 M16 3h5v5 M3 16v5h5 M16 21h5v-5 M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M7 18q5-6 10 0",
-};
-
 function drawWaves(g, phase) {
   g.clearRect(0, 0, 1600, 900);
   const grad = g.createLinearGradient(0, 0, 1600, 0);
@@ -36,15 +25,58 @@ function drawWaves(g, phase) {
   }
 }
 
-export function paint() {
-  for (const el of document.querySelectorAll("[data-icon]")) {
-    if (!el.querySelector("svg")) {
-      el.innerHTML =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
-        icons[el.dataset.icon] +
-        '"/></svg>';
+export function drawScope(canvas, samples, stroke, fill, active) {
+  if (!canvas) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(120, Math.round(canvas.clientWidth * dpr));
+  const h = Math.max(40, Math.round(canvas.clientHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  const g = canvas.getContext("2d");
+  g.clearRect(0, 0, w, h);
+  const mid = h / 2;
+
+  g.strokeStyle = "rgba(148, 163, 184, 0.16)";
+  g.lineWidth = Math.max(1, dpr * 0.8);
+  g.beginPath();
+  g.moveTo(0, mid);
+  g.lineTo(w, mid);
+  g.stroke();
+
+  if (!samples || !active) return;
+
+  const step = Math.max(1, Math.floor(samples.length / 128));
+  const amp = h * 0.44;
+  g.beginPath();
+  let first = true;
+  for (let i = 0; i < samples.length; i += step) {
+    const x = (i / (samples.length - 1)) * w;
+    const v = Math.max(-1, Math.min(1, samples[i] * 2.4));
+    const y = mid - v * amp;
+    if (first) {
+      g.moveTo(x, y);
+      first = false;
+    } else {
+      g.lineTo(x, y);
     }
   }
+  g.lineTo(w, mid);
+  g.strokeStyle = stroke;
+  g.lineWidth = 1.6 * dpr;
+  g.lineJoin = "round";
+  g.lineCap = "round";
+  g.stroke();
+
+  g.lineTo(w, mid);
+  g.lineTo(0, mid);
+  g.closePath();
+  g.fillStyle = fill;
+  g.fill();
+}
+
+export function paint() {
   const c = document.getElementById("art");
   if (!c) return;
   const g = c.getContext("2d");

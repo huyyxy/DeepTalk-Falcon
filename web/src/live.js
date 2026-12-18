@@ -21,6 +21,7 @@ export class Live {
   }
   async start() {
     const { s, ctx, video } = this;
+    s.onStage?.("warmup");
     // Calibrate before the first selection instead of underrunning two
     // blocks while a slower CPU discovers its sustainable cadence.
     const probe = {
@@ -44,6 +45,7 @@ export class Live {
       34,
       Math.max(18, 2 * Math.ceil((ms * 2.4 + 25) / 80)),
     );
+    s.onStage?.("camera");
     const stream = await navigator.mediaDevices.getUserMedia({
       video: { width: { ideal: 960 }, frameRate: { ideal: 25 } },
       audio: { channelCount: 1, echoCancellation: true },
@@ -60,6 +62,17 @@ export class Live {
     await ctx.audioWorklet.addModule("./pcm-worklet.js");
     s.check();
     const mic = ctx.createMediaStreamSource(stream);
+    if (typeof ctx.createAnalyser === "function") {
+      this.inAnalyser = ctx.createAnalyser();
+      this.inAnalyser.fftSize = 512;
+      this.inAnalyser.smoothingTimeConstant = 0.65;
+      mic.connect(this.inAnalyser);
+
+      this.outAnalyser = ctx.createAnalyser();
+      this.outAnalyser.fftSize = 512;
+      this.outAnalyser.smoothingTimeConstant = 0.65;
+      this.outAnalyser.connect(ctx.destination);
+    }
     const node = (this.node = new AudioWorkletNode(ctx, "pcm-capture", {
       channelCount: 1,
       channelCountMode: "explicit",
@@ -347,7 +360,7 @@ export class Live {
     const source = ctx.createBufferSource();
     source.buffer = ctx.createBuffer(1, pcm.length, 16000);
     source.buffer.copyToChannel(pcm, 0);
-    source.connect(ctx.destination);
+    source.connect(this.outAnalyser || ctx.destination);
     this.nodes.add(source);
     source.onended = () => this.nodes.delete(source);
     if (!this.nextTime || this.nextTime < ctx.currentTime + 0.005) {
@@ -373,6 +386,8 @@ export class Live {
     clearInterval(this.watchdog);
     this.reader?.cancel().catch(() => {});
     this.node?.disconnect();
+    this.inAnalyser?.disconnect();
+    this.outAnalyser?.disconnect();
     this.stream?.getTracks().forEach((t) => t.stop());
     this.video.srcObject = null;
     this.ctx.close();

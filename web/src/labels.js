@@ -73,6 +73,21 @@ const text = {
   step1: ["佩戴耳机并开启摄像头", "Put on headphones & start"],
   step2: ["画面中自动识别人像", "Faces appear automatically"],
   step3: ["点击任意人脸隔离人声", "Click any face to isolate"],
+  loadModels: ["正在加载本地模型", "Loading local models"],
+  loadWarmup: ["正在预热推理引擎", "Warming up inference engine"],
+  loadCamera: ["正在开启摄像头与麦克风", "Opening camera & microphone"],
+  loaderNote: [
+    "首次加载会在本机浏览器缓存模型，后续启动将明显加快。",
+    "Models cache locally in your browser for faster subsequent starts.",
+  ],
+  modelFace: ["人脸检测模型", "Face detector"],
+  modelVisual: ["视觉唇动模型", "Visual encoder"],
+  modelSep: ["人声分离模型", "Voice separator"],
+  stageWait: ["等待中", "Waiting"],
+  stageInit: ["初始化中…", "Initializing…"],
+  stageReady: ["已就绪", "Ready"],
+  micWave: ["麦克风输入", "Mic input"],
+  outWave: ["耳机输出", "Headphone output"],
 };
 let lang = localStorage.getItem("falcon.lang") === "en" ? 1 : 0;
 export const t = (k) => text[k]?.[lang] ?? k;

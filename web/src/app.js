@@ -1,9 +1,13 @@
 import { Channel, abort } from "./media.js";
 import { Live } from "./live.js";
 import { t, toggle, translate } from "./labels.js";
-import { paint } from "./art.js";
+import { paint, drawScope } from "./art.js";
 const $ = (id) => document.getElementById(id);
 let session;
+
+const MODEL_KEYS = ["face", "visual", "separator"];
+const formatMb = (bytes) => (bytes / (1024 * 1024)).toFixed(1);
+
 function layout() {
   const canvas = $("frame"),
     stage = $("stage");
@@ -17,27 +21,86 @@ function layout() {
   });
 }
 new ResizeObserver(layout).observe($("stage"));
+
 function showError(e) {
   if (e.name !== "AbortError")
     $("error").textContent =
       e.name === "NotAllowedError" ? t("denied") : t(e.message || String(e));
 }
+
+function renderLoader(s) {
+  const show = !!(s && s.busy);
+  $("loader").hidden = !show;
+  if (!show) return;
+
+  let weight = 0;
+  for (const key of MODEL_KEYS) {
+    const p = s.progress[key];
+    const row = document.querySelector(`[data-model="${key}"]`);
+    const label = $("m-" + key);
+    let frac = 0;
+    let text = t("stageWait");
+    let done = false;
+    if (p.stage === "download") {
+      if (p.total > 0) {
+        frac = Math.min(1, p.loaded / p.total) * 0.8;
+        text = `${formatMb(p.loaded)} / ${formatMb(p.total)} MB`;
+      } else if (p.loaded > 0) {
+        frac = 0.35;
+        text = `${formatMb(p.loaded)} MB`;
+      } else {
+        frac = 0.05;
+        text = "0%";
+      }
+    } else if (p.stage === "init") {
+      frac = 0.9;
+      text = t("stageInit");
+    } else if (p.stage === "ready") {
+      frac = 1;
+      text = t("stageReady");
+      done = true;
+    }
+    weight += frac;
+    if (label) label.textContent = text;
+    if (row) {
+      row.classList.toggle("done", done);
+      row.classList.toggle("active", !done && p.stage !== "wait");
+    }
+  }
+
+  let pct = Math.round((weight / MODEL_KEYS.length) * 84);
+  let title = t("loadModels");
+  if (s.stage === "warmup") {
+    pct = Math.max(pct, 90);
+    title = t("loadWarmup");
+  } else if (s.stage === "camera") {
+    pct = Math.max(pct, 96);
+    title = t("loadCamera");
+  }
+  $("loaderTitle").textContent = title;
+  $("loaderPct").textContent = pct + "%";
+  $("loaderFill").style.width = pct + "%";
+}
+
 function render() {
   const s = session;
-  document.body.classList.toggle("is-live", !!s);
-  $("route").hidden = !s;
+  const ready = !!(s && !s.busy);
+  document.body.classList.toggle("is-live", ready);
+  renderLoader(s);
+  $("route").hidden = !ready;
+  $("waves").hidden = !ready;
   $("pause").disabled = !s?.id || s.busy || s.routing;
   $("pause").textContent = t(s?.paused ? "resume" : "pause");
   $("welcome").hidden = !!s;
   $("stop").hidden = !s;
   $("screen").hidden = !s?.drawn;
-  $("name").textContent = s ? t("cameraName") : "";
+  $("name").textContent = ready ? t("cameraName") : "";
   $("model").textContent =
     "Falcon Small" +
     (s?.gpu ? " · WebGPU" : "") +
     (s?.threads ? " · WASM ×" + s.threads : "");
-  $("live").hidden = !s;
-  $("quality").hidden = !s;
+  $("live").hidden = !ready;
+  $("quality").hidden = !ready;
   $("enhance").disabled = !s || s.busy || !!s.routing;
   $("qualityNote").textContent = s?.enhance
     ? t(
@@ -91,6 +154,7 @@ function render() {
       : "";
   $("perf").textContent = perf;
 }
+
 function button(cls, id) {
   const btn = document.createElement("button");
   btn.className = cls + (id === session.id ? " active" : "");
@@ -101,6 +165,7 @@ function button(cls, id) {
   btn.onclick = () => session.select(id);
   return btn;
 }
+
 function cards() {
   const s = session;
   $("list").replaceChildren();
@@ -116,6 +181,7 @@ function cards() {
     $("list").append(btn);
   }
 }
+
 function boxes() {
   const s = session;
   const layer = $("boxes"),
@@ -147,6 +213,7 @@ function boxes() {
   }
   for (const btn of [...layer.children]) if (!keep.has(btn)) btn.remove();
 }
+
 function thumbnail(canvas, [x, y, r, b]) {
   const c = document.createElement("canvas");
   c.width = c.height = 112;
@@ -156,12 +223,70 @@ function thumbnail(canvas, [x, y, r, b]) {
   img.src = c.toDataURL("image/jpeg");
   return img;
 }
+
+const micBuf = new Float32Array(512);
+const outBuf = new Float32Array(512);
+let waveRaf = 0;
+
+function rmsDb(buf) {
+  let sum = 0;
+  for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+  const rms = Math.sqrt(sum / buf.length);
+  if (rms < 1e-4) return "-- dB";
+  return Math.max(-60, Math.round(20 * Math.log10(rms))) + " dB";
+}
+
+function waveLoop() {
+  const s = session;
+  if (!s || s.busy || !s.live) {
+    waveRaf = 0;
+    return;
+  }
+  if (!document.hidden) {
+    const inA = s.live.inAnalyser;
+    const outA = s.live.outAnalyser;
+    if (inA) {
+      inA.getFloatTimeDomainData(micBuf);
+      drawScope(
+        $("micWave"),
+        micBuf,
+        "#38bdf8",
+        "rgba(56, 189, 248, 0.14)",
+        true,
+      );
+      $("micDb").textContent = rmsDb(micBuf);
+    }
+    const outActive = !!(outA && s.id && !s.paused && !s.live.lost);
+    if (outActive) {
+      outA.getFloatTimeDomainData(outBuf);
+      drawScope(
+        $("outWave"),
+        outBuf,
+        "#34d399",
+        "rgba(52, 211, 153, 0.16)",
+        true,
+      );
+      $("outDb").textContent = rmsDb(outBuf);
+    } else {
+      drawScope($("outWave"), null, "#34d399", "rgba(52, 211, 153, 0.16)", false);
+      $("outDb").textContent = "-- dB";
+    }
+  }
+  waveRaf = requestAnimationFrame(waveLoop);
+}
+
 class Session {
   constructor() {
     this.enhance = false;
     this.outputVersion = 0;
     this.busy = true;
     this.level = 0;
+    this.stage = "models";
+    this.progress = {
+      face: { stage: "wait", loaded: 0, total: 0 },
+      visual: { stage: "wait", loaded: 0, total: 0 },
+      separator: { stage: "wait", loaded: 0, total: 0 },
+    };
     this.people = new Map();
     this.visible = [];
   }
@@ -174,14 +299,24 @@ class Session {
       showError(e);
     }
   }
+  onProgress = (p) => {
+    if (this !== session || !this.progress[p.key]) return;
+    this.progress[p.key] = p;
+    renderLoader(this);
+  };
+  onStage(stage) {
+    if (this !== session) return;
+    this.stage = stage;
+    renderLoader(this);
+  }
   async start() {
     try {
       this.live = new Live(this, $("feed"));
-      this.face = new Channel("./face.js");
-      this.infer = new Channel("./infer.js");
+      this.face = new Channel("./face.js", this.onProgress);
+      this.infer = new Channel("./infer.js", this.onProgress);
       const [, threads] = await Promise.all([
-        this.face.call({ load: true, camera: true }),
-        this.infer.call({ load: true, camera: true }),
+        this.face.call({ load: true }),
+        this.infer.call({ load: true }),
       ]);
       this.check();
       this.threads = threads;
@@ -195,6 +330,7 @@ class Session {
       this.busy = false;
       this.level = 0;
       this.state();
+      if (!waveRaf) waveRaf = requestAnimationFrame(waveLoop);
     } catch (e) {
       this.fail(e);
     }
@@ -337,9 +473,14 @@ class Session {
     }
   }
 }
+
 function end() {
   const s = session;
   session = null;
+  if (waveRaf) {
+    cancelAnimationFrame(waveRaf);
+    waveRaf = 0;
+  }
   if (s?.live)
     navigator.mediaDevices?.removeEventListener(
       "devicechange",
@@ -357,6 +498,7 @@ function end() {
   cards();
   render();
 }
+
 function begin() {
   end();
   $("error").textContent = "";
@@ -364,6 +506,7 @@ function begin() {
   render();
   session.start();
 }
+
 $("camera").onclick = () => begin();
 $("stop").onclick = end;
 $("clear").onclick = () => session.select(null);

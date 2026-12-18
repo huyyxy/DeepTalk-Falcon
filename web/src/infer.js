@@ -1,6 +1,7 @@
 import * as ort from "./runtime/ort.wasm.min.mjs";
 import { encode, stackFrames } from "./features.js";
 import { spectrum, inverse, suppress } from "./dsp.js";
+import { fetchBytes } from "./media.js";
 let visual, separator, gpu, otherCache;
 const threads = self.crossOriginIsolated
   ? Math.min(4, navigator.hardwareConcurrency || 1)
@@ -8,21 +9,31 @@ const threads = self.crossOriginIsolated
 ort.env.wasm.numThreads = threads;
 ort.env.wasm.wasmPaths = new URL("./runtime/", import.meta.url).href;
 const model = "./models/falcon_visual.onnx";
-const cpuVisual = () =>
-  ort.InferenceSession.create(model, { executionProviders: ["wasm"] });
-async function load({ camera }) {
-  const create = (name) =>
-    ort.InferenceSession.create("./models/falcon_" + name + ".onnx", {
-      executionProviders: ["wasm"],
-    });
-  if (camera && navigator.gpu) {
+const report = (key, stage, loaded = 0, total = 0) =>
+  self.postMessage({ progress: { key, stage, loaded, total } });
+const cpuVisual = (source = model) =>
+  ort.InferenceSession.create(source, { executionProviders: ["wasm"] });
+
+async function load() {
+  report("visual", "download", 0, 0);
+  report("separator", "download", 0, 0);
+  const [visualBytes, separatorBytes] = await Promise.all([
+    fetchBytes(model, (loaded, total) =>
+      report("visual", "download", loaded, total),
+    ),
+    fetchBytes("./models/falcon_separator.onnx", (loaded, total) =>
+      report("separator", "download", loaded, total),
+    ),
+  ]);
+  report("visual", "init", visualBytes.byteLength, visualBytes.byteLength);
+  if (navigator.gpu) {
     try {
       const adapter = await navigator.gpu.requestAdapter();
       if (adapter && !adapter.info?.isFallbackAdapter) {
         const runtime = await import("./runtime/ort.webgpu.min.mjs");
         runtime.env.wasm.numThreads = 1;
         runtime.env.wasm.wasmPaths = ort.env.wasm.wasmPaths;
-        visual = await runtime.InferenceSession.create(model, {
+        visual = await runtime.InferenceSession.create(visualBytes, {
           executionProviders: ["webgpu", "wasm"],
         });
         gpu = runtime;
@@ -31,8 +42,24 @@ async function load({ camera }) {
       console.warn("WebGPU initialization failed", e);
     }
   }
-  if (!visual) visual = await cpuVisual();
-  separator = await create("separator");
+  if (!visual) visual = await cpuVisual(visualBytes);
+  report("visual", "ready", visualBytes.byteLength, visualBytes.byteLength);
+
+  report(
+    "separator",
+    "init",
+    separatorBytes.byteLength,
+    separatorBytes.byteLength,
+  );
+  separator = await ort.InferenceSession.create(separatorBytes, {
+    executionProviders: ["wasm"],
+  });
+  report(
+    "separator",
+    "ready",
+    separatorBytes.byteLength,
+    separatorBytes.byteLength,
+  );
   return threads;
 }
 let cache;
@@ -94,7 +121,7 @@ async function run({ mouth, audio, other, tag }) {
 }
 self.onmessage = async ({ data }) => {
   try {
-    const result = await (data.load ? load(data) : run(data));
+    const result = await (data.load ? load() : run(data));
     self.postMessage({ result }, result.pred ? [result.pred.buffer] : []);
   } catch (e) {
     self.postMessage({ error: String(e) });

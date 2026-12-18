@@ -1,13 +1,18 @@
 export const abort = () => new DOMException("Stopped", "AbortError");
 export class Channel {
-  constructor(path) {
+  constructor(path, onProgress) {
+    this.onProgress = onProgress;
     this.worker = new Worker(path, { type: "module" });
     this.worker.onerror = (e) => this.fail(Error(e.message || path));
     this.worker.onmessage = ({ data }) => {
+      if (data.progress) {
+        this.onProgress?.(data.progress);
+        return;
+      }
       const op = this.op;
       this.op = null;
-      if (data.error) op.reject(Error(data.error));
-      else op.resolve(data.result);
+      if (data.error) op?.reject(Error(data.error));
+      else op?.resolve(data.result);
     };
   }
   fail(error) {
@@ -27,6 +32,35 @@ export class Channel {
     this.fail(abort());
     this.worker.terminate();
   }
+}
+export async function fetchBytes(url, onProgress) {
+  const res = await fetch(url);
+  if (!res.ok) throw Error("Failed to load " + url);
+  const total = Number(res.headers.get("content-length")) || 0;
+  if (!res.body) {
+    const buf = new Uint8Array(await res.arrayBuffer());
+    onProgress?.(buf.byteLength, total || buf.byteLength);
+    return buf;
+  }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let loaded = 0;
+  onProgress?.(0, total);
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.byteLength;
+    onProgress?.(loaded, total);
+  }
+  const out = new Uint8Array(loaded);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  onProgress?.(loaded, total || loaded);
+  return out;
 }
 export function detect(worker, canvas, at) {
   const { width: w, height: h } = canvas;

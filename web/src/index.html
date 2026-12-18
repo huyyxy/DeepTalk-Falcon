@@ -35,7 +35,7 @@
         </div>
         <div class="top-right">
           <span class="private">
-            <i data-icon="shield" aria-hidden="true">
+            <i aria-hidden="true">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -72,7 +72,7 @@
         <section class="viewer">
           <div class="bar viewer-bar">
             <h2>
-              <i data-icon="video" aria-hidden="true">
+              <i aria-hidden="true">
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -96,7 +96,7 @@
               <canvas id="art" aria-hidden="true"></canvas>
               <div class="intro">
                 <div class="headphones" aria-hidden="true">
-                  <i data-icon="headphones">
+                  <i>
                     <svg
                       viewBox="0 0 24 24"
                       fill="none"
@@ -117,7 +117,7 @@
                 </p>
                 <div class="actions">
                   <button id="camera" type="button" class="primary">
-                    <i data-icon="camera" aria-hidden="true">
+                    <i aria-hidden="true">
                       <svg
                         viewBox="0 0 24 24"
                         fill="none"
@@ -134,14 +134,63 @@
                 </div>
               </div>
             </div>
+            <div id="loader" hidden role="status" aria-live="polite">
+              <div class="loader-card">
+                <div class="loader-top">
+                  <div class="loader-title-wrap">
+                    <span class="spinner" aria-hidden="true"></span>
+                    <strong id="loaderTitle">正在加载本地模型</strong>
+                  </div>
+                  <span id="loaderPct">0%</span>
+                </div>
+                <div class="loader-track">
+                  <span id="loaderFill"></span>
+                </div>
+                <ul class="loader-list">
+                  <li data-model="face">
+                    <span class="m-name" data-t="modelFace">人脸检测模型</span>
+                    <span class="m-state" id="m-face">等待中</span>
+                  </li>
+                  <li data-model="visual">
+                    <span class="m-name" data-t="modelVisual">视觉唇动模型</span>
+                    <span class="m-state" id="m-visual">等待中</span>
+                  </li>
+                  <li data-model="separator">
+                    <span class="m-name" data-t="modelSep">人声分离模型</span>
+                    <span class="m-state" id="m-separator">等待中</span>
+                  </li>
+                </ul>
+                <p class="loader-note" id="loaderNote" data-t="loaderNote">
+                  首次加载会在本机浏览器缓存模型，后续启动将明显加快。
+                </p>
+              </div>
+            </div>
             <div id="screen" hidden>
               <canvas id="frame"></canvas>
               <div id="boxes"></div>
             </div>
             <video id="feed" muted playsinline hidden></video>
           </div>
+          <div id="waves" hidden>
+            <div class="wave-ch">
+              <div class="wave-head">
+                <span class="wave-dot mic" aria-hidden="true"></span>
+                <span class="wave-name" data-t="micWave">麦克风输入</span>
+                <span class="wave-db" id="micDb">-- dB</span>
+              </div>
+              <canvas id="micWave" aria-hidden="true"></canvas>
+            </div>
+            <div class="wave-ch">
+              <div class="wave-head">
+                <span class="wave-dot out" aria-hidden="true"></span>
+                <span class="wave-name" data-t="outWave">耳机输出</span>
+                <span class="wave-db" id="outDb">-- dB</span>
+              </div>
+              <canvas id="outWave" aria-hidden="true"></canvas>
+            </div>
+          </div>
           <div id="route" hidden>
-            <i data-icon="headphones" aria-hidden="true">
+            <i aria-hidden="true">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -163,7 +212,7 @@
         <aside>
           <div class="bar">
             <h2>
-              <i data-icon="user" aria-hidden="true">
+              <i aria-hidden="true">
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -193,7 +242,7 @@
           <div class="people">
             <div id="empty">
               <div class="empty-icon" aria-hidden="true">
-                <i data-icon="focus">
+                <i>
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"

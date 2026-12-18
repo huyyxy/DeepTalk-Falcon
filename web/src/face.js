@@ -1,19 +1,28 @@
 import create from "./runtime/inspireface.mjs";
+import { fetchBytes } from "./media.js";
 let sdk,
   pixels,
   capacity = 0,
   length,
-  live,
   next = 1;
 const history = new Map();
-async function init(camera) {
-  live = camera;
-  sdk = await create();
-  const res = await fetch("./models/Pikachu");
-  if (!res.ok) throw Error("Missing Pikachu");
-  sdk.FS.writeFile("/Pikachu", new Uint8Array(await res.arrayBuffer()));
+const report = (stage, loaded = 0, total = 0) =>
+  self.postMessage({ progress: { key: "face", stage, loaded, total } });
+
+async function init() {
+  report("download", 0, 0);
+  const [instance, bytes] = await Promise.all([
+    create(),
+    fetchBytes("./models/Pikachu", (loaded, total) =>
+      report("download", loaded, total),
+    ),
+  ]);
+  sdk = instance;
+  report("init", bytes.byteLength, bytes.byteLength);
+  sdk.FS.writeFile("/Pikachu", bytes);
   if (sdk._initialize() || !(length = sdk._featureLength()))
     throw Error("InspireFace initialization failed");
+  report("ready", bytes.byteLength, bytes.byteLength);
 }
 function normalize(x) {
   const norm = Math.sqrt(x.reduce((s, v) => s + v * v, 0));
@@ -50,8 +59,7 @@ function detect({ rgba, w, h, at }) {
   sdk.HEAPU8.set(rgba, pixels);
   const count = sdk._detect(pixels, w, h);
   if (count < 0) throw Error("Face tracking failed");
-  if (live)
-    for (const [id, p] of history) if (at - p.at > 960000) history.delete(id);
+  for (const [id, p] of history) if (at - p.at > 960000) history.delete(id);
   const rows = [];
   for (let i = 0; i < count; i++) {
     const offset = sdk._detections() / 4 + i * 9;
@@ -68,16 +76,18 @@ function detect({ rgba, w, h, at }) {
     const width = Math.hypot(x1 - x2, y1 - y2),
       x = (x1 + x2) / 2,
       y = (y1 + y2) / 2;
-    if (!(
-      r - l >= 24 &&
-      b - t >= 24 &&
-      x > box[0] &&
-      x < box[2] &&
-      y > box[1] &&
-      y < box[3] &&
-      width > 5 &&
-      width < 0.85 * (r - l)
-    ))
+    if (
+      !(
+        r - l >= 24 &&
+        b - t >= 24 &&
+        x > box[0] &&
+        x < box[2] &&
+        y > box[1] &&
+        y < box[3] &&
+        width > 5 &&
+        width < 0.85 * (r - l)
+      )
+    )
       continue;
     let min = 255,
       max = 0;
@@ -88,12 +98,10 @@ function detect({ rgba, w, h, at }) {
         max = Math.max(max, a);
       }
     if (max - min < 8) continue;
-    const thumbnail = live ? patch(rgba, w, box) : null;
-    const prior =
-      live &&
-      Array.from(history.values()).find((p) =>
-        stable(p, native, at, thumbnail),
-      );
+    const thumbnail = patch(rgba, w, box);
+    const prior = Array.from(history.values()).find((p) =>
+      stable(p, native, at, thumbnail),
+    );
     const ptr = prior ? 0 : sdk._embedding(i) / 4;
     const feature = prior
       ? prior.feature
@@ -157,7 +165,7 @@ function detect({ rgba, w, h, at }) {
 self.onmessage = async ({ data }) => {
   try {
     self.postMessage({
-      result: data.load ? await init(data.camera) : detect(data),
+      result: data.load ? await init() : detect(data),
     });
   } catch (e) {
     self.postMessage({ error: String(e) });

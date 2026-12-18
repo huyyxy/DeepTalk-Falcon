@@ -21,6 +21,7 @@ const text = {
     "Select a face to hear their voice live through your headphones.",
   ],
   local: ["仅在本机处理", "Processed on this device"],
+  localShort: ["本机处理", "On-device"],
   headphones: ["请先戴好耳机", "Put on headphones first"],
   tip: [
     "将音频输出切到耳机，调低音量，避免扬声器啸叫。",
@@ -68,6 +69,10 @@ const text = {
   ],
   cameraName: ["摄像头 · 镜像", "Camera · Mirrored"],
   listen: ["正在监听", "Listening to"],
+  meterLabel: ["输出电平", "Output level"],
+  step1: ["佩戴耳机并开启摄像头", "Put on headphones & start"],
+  step2: ["画面中自动识别人像", "Faces appear automatically"],
+  step3: ["点击任意人脸隔离人声", "Click any face to isolate"],
 };
 let lang = localStorage.getItem("falcon.lang") === "en" ? 1 : 0;
 export const t = (k) => text[k]?.[lang] ?? k;

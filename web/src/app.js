@@ -24,6 +24,7 @@ function showError(e) {
 }
 function render() {
   const s = session;
+  document.body.classList.toggle("is-live", !!s);
   $("route").hidden = !s;
   $("pause").disabled = !s?.id || s.busy || s.routing;
   $("pause").textContent = t(s?.paused ? "resume" : "pause");

@@ -33,25 +33,29 @@ export class Channel {
     this.worker.terminate();
   }
 }
-export async function fetchBytes(url, onProgress) {
+export async function fetchBytes(url, onProgress, expectedBytes = 0) {
   const res = await fetch(url);
   if (!res.ok) throw Error("Failed to load " + url);
-  const total = Number(res.headers.get("content-length")) || 0;
+  const headerTotal = Number(res.headers.get("content-length")) || 0;
+  const encoded = !!res.headers.get("content-encoding");
+  const baseTotal = encoded
+    ? expectedBytes
+    : headerTotal || expectedBytes;
   if (!res.body) {
     const buf = new Uint8Array(await res.arrayBuffer());
-    onProgress?.(buf.byteLength, total || buf.byteLength);
+    onProgress?.(buf.byteLength, buf.byteLength);
     return buf;
   }
   const reader = res.body.getReader();
   const chunks = [];
   let loaded = 0;
-  onProgress?.(0, total);
+  onProgress?.(0, baseTotal);
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
     chunks.push(value);
     loaded += value.byteLength;
-    onProgress?.(loaded, total);
+    onProgress?.(loaded, baseTotal ? Math.max(baseTotal, loaded) : 0);
   }
   const out = new Uint8Array(loaded);
   let offset = 0;
@@ -59,7 +63,7 @@ export async function fetchBytes(url, onProgress) {
     out.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  onProgress?.(loaded, total || loaded);
+  onProgress?.(loaded, loaded);
   return out;
 }
 export function detect(worker, canvas, at) {

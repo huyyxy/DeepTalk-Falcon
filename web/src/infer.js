@@ -18,11 +18,15 @@ async function load() {
   report("visual", "download", 0, 0);
   report("separator", "download", 0, 0);
   const [visualBytes, separatorBytes] = await Promise.all([
-    fetchBytes(model, (loaded, total) =>
-      report("visual", "download", loaded, total),
+    fetchBytes(
+      model,
+      (loaded, total) => report("visual", "download", loaded, total),
+      44787752,
     ),
-    fetchBytes("./models/falcon_separator.onnx", (loaded, total) =>
-      report("separator", "download", loaded, total),
+    fetchBytes(
+      "./models/falcon_separator.onnx",
+      (loaded, total) => report("separator", "download", loaded, total),
+      2582333,
     ),
   ]);
   report("visual", "init", visualBytes.byteLength, visualBytes.byteLength);

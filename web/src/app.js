@@ -4,6 +4,7 @@ import { t, toggle, translate } from "./labels.js";
 import { paint, drawBars } from "./art.js";
 const $ = (id) => document.getElementById(id);
 let session;
+let mirrored = true;
 
 const MODEL_KEYS = ["face", "visual", "separator"];
 const formatMb = (bytes) => (bytes / (1024 * 1024)).toFixed(1);
@@ -87,14 +88,20 @@ function render() {
   const ready = !!(s && !s.busy);
   document.body.classList.toggle("is-live", ready);
   renderLoader(s);
+  $("viewerBar").hidden = !s;
+  $("liveState").textContent = t(ready ? "liveView" : "starting");
+  $("mirror").hidden = !ready;
+  $("mirror").classList.toggle("active", mirrored);
+  $("mirror").setAttribute("aria-pressed", String(mirrored));
+  $("frame").classList.toggle("unmirrored", !mirrored);
   $("route").hidden = !ready;
   $("waves").hidden = !ready;
+  $("target").hidden = !ready;
   $("pause").disabled = !s?.id || s.busy || s.routing;
   $("pause").textContent = t(s?.paused ? "resume" : "pause");
   $("welcome").hidden = !!s;
   $("stop").hidden = !s;
   $("screen").hidden = !s?.drawn;
-  $("name").textContent = ready ? t("cameraName") : "";
   $("model").textContent =
     "Falcon Small" +
     (s?.gpu ? " · WebGPU" : "") +
@@ -114,22 +121,18 @@ function render() {
   $("clear").disabled = !s?.id || s.busy;
   $("count").textContent = s?.people.size || 0;
   $("empty").hidden = !!s?.people.size;
-  $("level").style.width = (s?.live?.lost ? 0 : s?.level || 0) * 100 + "%";
-  let msg = t("idle");
-  if (s) {
-    if (s.busy) msg = t("load");
-    else {
-      const state = !s.id
-        ? "selectLive"
-        : s.paused
-          ? "paused"
-          : s.live.lost
-            ? "waiting"
-            : s.live.nodes.size
-              ? "listen"
-              : "preparing";
-      msg = t(state) + (s.id ? " #" + s.id : "");
-    }
+  let msg = "";
+  if (ready) {
+    const state = !s.id
+      ? "selectLive"
+      : s.paused
+        ? "paused"
+        : s.live.lost
+          ? "waiting"
+          : s.live.nodes.size
+            ? "listen"
+            : "preparing";
+    msg = t(state) + (s.id ? " #" + s.id : "");
   }
   $("status").classList.toggle("playing", !!s?.live?.nodes.size);
   $("status").textContent = msg;
@@ -205,7 +208,7 @@ function boxes() {
     const w = $("frame").width,
       h = $("frame").height;
     Object.assign(btn.style, {
-      left: (100 * (w - r)) / w + "%",
+      left: (100 * (mirrored ? w - r : x)) / w + "%",
       top: (100 * y) / h + "%",
       width: (100 * (r - x)) / w + "%",
       height: (100 * (b - y)) / h + "%",
@@ -214,14 +217,14 @@ function boxes() {
   for (const btn of [...layer.children]) if (!keep.has(btn)) btn.remove();
 }
 
-function thumbnail(canvas, [x, y, r, b]) {
+function captureThumb(canvas, [x, y, r, b], img) {
   const c = document.createElement("canvas");
   c.width = c.height = 112;
   c.getContext("2d").drawImage(canvas, x, y, r - x, b - y, 0, 0, 112, 112);
-  const img = new Image();
-  img.alt = "";
-  img.src = c.toDataURL("image/jpeg");
-  return img;
+  const target = img || new Image();
+  target.alt = "";
+  target.src = c.toDataURL("image/jpeg");
+  return target;
 }
 
 const micBuf = new Float32Array(512);
@@ -318,6 +321,7 @@ class Session {
       separator: { stage: "wait", loaded: 0, total: 0 },
     };
     this.people = new Map();
+    this.thumbAge = new Map();
     this.visible = [];
   }
   check() {
@@ -382,13 +386,21 @@ class Session {
     let changed = false;
     for (const { id, box } of faces) {
       if (!this.people.has(id)) {
-        this.people.set(id, thumbnail(canvas, box));
+        this.people.set(id, captureThumb(canvas, box));
+        this.thumbAge.set(id, 1);
         changed = true;
+      } else {
+        const age = (this.thumbAge.get(id) || 0) + 1;
+        this.thumbAge.set(id, age);
+        if (age === 12 || age === 30) {
+          captureThumb(canvas, box, this.people.get(id));
+        }
       }
     }
     for (const [id] of this.people)
       if (id !== this.id && !faces.some((f) => f.id === id)) {
         this.people.delete(id);
+        this.thumbAge.delete(id);
         changed = true;
       }
     if (changed) cards();
@@ -543,6 +555,11 @@ function begin() {
 
 $("camera").onclick = () => begin();
 $("stop").onclick = end;
+$("mirror").onclick = () => {
+  mirrored = !mirrored;
+  render();
+  if (session) boxes();
+};
 $("clear").onclick = () => session.select(null);
 $("enhance").onchange = () => {
   const s = session;

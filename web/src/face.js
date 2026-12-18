@@ -13,8 +13,10 @@ async function init() {
   report("download", 0, 0);
   const [instance, bytes] = await Promise.all([
     create(),
-    fetchBytes("./models/Pikachu", (loaded, total) =>
-      report("download", loaded, total),
+    fetchBytes(
+      "./models/Pikachu",
+      (loaded, total) => report("download", loaded, total),
+      16783360,
     ),
   ]);
   sdk = instance;

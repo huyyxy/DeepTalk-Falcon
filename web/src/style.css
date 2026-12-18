@@ -295,26 +295,57 @@ section.viewer {
   padding: 0 20px;
 }
 .viewer-bar {
-  background: rgba(12, 21, 40, 0.92);
+  background: rgba(12, 21, 40, 0.94);
   border-bottom: 1px solid var(--stage-edge);
   color: #f1f5f9;
 }
-.viewer-bar h2 {
-  color: #f8fafc;
+.live-badge,
+.viewer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.viewer-bar h2 i {
-  color: #7dd3fc;
+.live-badge {
+  font-size: 13px;
+  font-weight: 560;
+  color: #e2e8f0;
 }
-.viewer-bar .camera-name {
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  transition:
+    background-color 200ms var(--ease),
+    box-shadow 200ms var(--ease);
+}
+body.is-live .live-dot {
+  background: var(--emerald-bright);
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.2);
+}
+.hud-btn {
+  padding: 5px 11px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 540;
+  gap: 6px;
   color: #94a3b8;
-  font-size: 12px;
-  padding: 3px 9px;
-  border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
-.viewer-bar .camera-name:empty {
-  display: none;
+.hud-btn i svg {
+  width: 15px;
+  height: 15px;
+}
+.hud-btn:hover {
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.12);
+}
+.hud-btn.active {
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.34);
 }
 .viewer-bar #stop {
   color: #fca5a5;
@@ -532,6 +563,9 @@ h3 {
   height: 100%;
   display: block;
   transform: scaleX(-1);
+}
+#frame.unmirrored {
+  transform: none;
 }
 .box {
   position: absolute;
@@ -947,71 +981,26 @@ h3 {
   border: 5px solid var(--blue);
 }
 
-/* Target / Segmented LED Acoustic Meter */
+/* Target controls (live session only) */
 .target {
   padding: 16px 20px 18px;
   border-top: 1px solid var(--edge);
   background: #fbfcfe;
-}
-.target-head {
-  justify-content: space-between;
-  gap: 10px;
-  align-items: baseline;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 #status {
   font-size: 13px;
   color: #475569;
-  line-height: 1.45;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 #status.playing {
   color: var(--emerald);
   font-weight: 620;
 }
-.meter-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted-soft);
-  white-space: nowrap;
-  flex: none;
-}
-.meter {
-  height: 10px;
-  border-radius: 5px;
-  margin: 10px 0 14px;
-  position: relative;
-  overflow: hidden;
-  background: repeating-linear-gradient(
-    90deg,
-    #e2e8f0 0,
-    #e2e8f0 calc(5% - 3px),
-    transparent calc(5% - 3px),
-    transparent 5%
-  );
-}
-#level {
-  height: 100%;
-  display: block;
-  width: 0;
-  background: linear-gradient(90deg, #3b66f5 0%, #0ea5e9 58%, #10b981 100%);
-  -webkit-mask-image: repeating-linear-gradient(
-    90deg,
-    #000 0,
-    #000 calc(5% - 3px),
-    transparent calc(5% - 3px),
-    transparent 5%
-  );
-  mask-image: repeating-linear-gradient(
-    90deg,
-    #000 0,
-    #000 calc(5% - 3px),
-    transparent calc(5% - 3px),
-    transparent 5%
-  );
-  transition: width 110ms linear;
-}
 #quality {
-  margin-bottom: 12px;
   padding: 10px 12px;
   border-radius: 10px;
   background: var(--surface);

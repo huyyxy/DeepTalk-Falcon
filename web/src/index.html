@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>DeepTalk Falcon · 实时人声监听</title>
+    <title>DeepTalk Falcon · 实时人声聚焦</title>
     <link rel="stylesheet" href="./style.css" />
     <link rel="icon" href="data:," />
   </head>
@@ -57,9 +57,9 @@
     <main class="wrap">
       <div class="heading">
         <div class="heading-copy">
-          <h1 id="title" data-t="liveTitle">实时人声监听</h1>
+          <h1 id="title" data-t="liveTitle">实时人声聚焦</h1>
           <p id="lead" data-t="lead">
-            点击画面中的人脸，通过耳机实时听取这个人的声音。
+            点选画面中的某个人，过滤周围杂音，在耳机里只听清 TA 的声音。
           </p>
         </div>
         <div id="engine">
@@ -88,7 +88,7 @@
             </h2>
             <span class="camera-name" id="name"></span>
             <button hidden id="stop" type="button" class="link" data-t="endLive">
-              结束监听
+              停止
             </button>
           </div>
           <div id="stage">
@@ -111,9 +111,9 @@
                     </svg>
                   </i>
                 </div>
-                <h3 data-t="headphones">请先戴好耳机</h3>
+                <h3 data-t="headphones">开始前请先戴上耳机</h3>
                 <p data-t="tip">
-                  将音频输出切到耳机，调低音量，避免扬声器啸叫。
+                  请将声音输出切到耳机并调低音量，避免扬声器外放产生回声或啸叫。
                 </p>
                 <div class="actions">
                   <button id="camera" type="button" class="primary">
@@ -129,7 +129,7 @@
                         <path d="M3 6h12v12H3z M15 10l6-4v12l-6-4" />
                       </svg>
                     </i>
-                    <span data-t="camera">开启实时监听</span>
+                    <span data-t="camera">开启实时聚焦</span>
                   </button>
                 </div>
               </div>
@@ -161,7 +161,7 @@
                   </li>
                 </ul>
                 <p class="loader-note" id="loaderNote" data-t="loaderNote">
-                  首次加载会在本机浏览器缓存模型，后续启动将明显加快。
+                  所有计算均在本机完成，首次加载后会缓存模型，下次打开更快。
                 </p>
               </div>
             </div>
@@ -175,7 +175,7 @@
             <div class="wave-ch">
               <div class="wave-head">
                 <span class="wave-dot mic" aria-hidden="true"></span>
-                <span class="wave-name" data-t="micWave">麦克风输入 · 10s</span>
+                <span class="wave-name" data-t="micWave">麦克风收音 · 近10秒</span>
                 <span class="wave-db" id="micDb">-- dB</span>
               </div>
               <canvas id="micWave" aria-hidden="true"></canvas>
@@ -183,7 +183,7 @@
             <div class="wave-ch">
               <div class="wave-head">
                 <span class="wave-dot out" aria-hidden="true"></span>
-                <span class="wave-name" data-t="outWave">耳机输出 · 10s</span>
+                <span class="wave-name" data-t="outWave">耳机人声 · 近10秒</span>
                 <span class="wave-db" id="outDb">-- dB</span>
               </div>
               <canvas id="outWave" aria-hidden="true"></canvas>
@@ -204,7 +204,7 @@
                 />
               </svg>
             </i>
-            <span data-t="route">请戴耳机，避免扬声器啸叫</span>
+            <span data-t="route">请使用耳机收听，避免扬声器啸叫</span>
             <select hidden id="sink" aria-labelledby="routeLabel"></select>
             <span id="routeLabel" data-t="outputDevice">系统音频输出</span>
           </div>
@@ -226,7 +226,7 @@
                   />
                 </svg>
               </i>
-              <span data-t="faces">人物列表</span>
+              <span data-t="faces">画面中的人</span>
               <span id="count">0</span>
             </h2>
             <button
@@ -257,20 +257,22 @@
                   </svg>
                 </i>
               </div>
-              <strong data-t="empty">暂无人物</strong>
-              <p data-t="emptyHint">识别到的人脸将在这里显示</p>
+              <strong data-t="empty">尚未检测到人像</strong>
+              <p data-t="emptyHint">开启后，画面里出现的人会列在这里</p>
               <ol class="guide" aria-hidden="true">
-                <li><span data-t="step1">佩戴耳机并开启摄像头</span></li>
-                <li><span data-t="step2">画面中自动识别人像</span></li>
-                <li><span data-t="step3">点击任意人脸隔离人声</span></li>
+                <li><span data-t="step1">戴好耳机，开启摄像头</span></li>
+                <li><span data-t="step2">画面自动框出每个人</span></li>
+                <li><span data-t="step3">点选某个人，只听 TA 的声音</span></li>
               </ol>
             </div>
             <div id="list"></div>
           </div>
           <div class="target">
             <div class="target-head">
-              <div id="status" role="status">开启监听后，点击人脸即可收听</div>
-              <span class="meter-label" data-t="meterLabel">输出电平</span>
+              <div id="status" role="status">
+                开启后，点选任意人物即可只听 TA 的声音
+              </div>
+              <span class="meter-label" data-t="meterLabel">人声音量</span>
             </div>
             <div class="meter" aria-hidden="true">
               <span id="level"></span>
@@ -278,13 +280,13 @@
             <div id="quality" hidden>
               <label>
                 <input type="checkbox" id="enhance" />
-                <span data-t="enhance">双人串音抑制</span>
+                <span data-t="enhance">减少旁边人声干扰</span>
               </label>
               <p id="qualityNote"></p>
             </div>
             <div id="live" hidden>
               <button class="primary" id="pause" type="button" disabled>
-                暂停监听
+                暂停输出
               </button>
               <p id="perf"></p>
             </div>

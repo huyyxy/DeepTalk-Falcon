@@ -36,7 +36,7 @@ async function homeTest() {
   const p = await page();
   await p.screenshot({ path: dir + "/home.png" });
   await p.click("#lang");
-  assert.equal(await p.textContent("h1"), "Live voice isolation");
+  assert.equal(await p.textContent("h1"), "Live voice focus");
   await p.click("#lang");
   assert.equal(
     await p
@@ -136,7 +136,7 @@ async function liveTest() {
     await p.textContent("#error"),
   );
   await p.screenshot({ path: dir + "/camera.png" });
-  assert.match(await p.textContent("#status"), /正在监听 #2/);
+  assert.match(await p.textContent("#status"), /正在收听 #2/);
   await p.click("#pause");
   const paused = await p.evaluate(() => window.starts.length);
   await p.waitForTimeout(1300);
@@ -164,7 +164,7 @@ async function liveTest() {
   await p.click('.person[data-id="1"]', { timeout: 15000 });
   assert.equal(await p.getAttribute(".box.active", "data-id"), "1");
   await p.waitForFunction(
-    () => document.getElementById("status").textContent.includes("正在监听 #1"),
+    () => document.getElementById("status").textContent.includes("正在收听 #1"),
     null,
     { timeout: 15000 },
   );

@@ -86,8 +86,8 @@ const text = {
   stageWait: ["等待中", "Waiting"],
   stageInit: ["初始化中…", "Initializing…"],
   stageReady: ["已就绪", "Ready"],
-  micWave: ["麦克风输入", "Mic input"],
-  outWave: ["耳机输出", "Headphone output"],
+  micWave: ["麦克风输入 · 10s", "Mic input · 10s"],
+  outWave: ["耳机输出 · 10s", "Headphone output · 10s"],
 };
 let lang = localStorage.getItem("falcon.lang") === "en" ? 1 : 0;
 export const t = (k) => text[k]?.[lang] ?? k;

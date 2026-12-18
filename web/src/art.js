@@ -25,55 +25,55 @@ function drawWaves(g, phase) {
   }
 }
 
-export function drawScope(canvas, samples, stroke, fill, active) {
+export function drawBars(canvas, history, head, rgb) {
   if (!canvas) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = Math.max(120, Math.round(canvas.clientWidth * dpr));
-  const h = Math.max(40, Math.round(canvas.clientHeight * dpr));
+  const w = Math.max(160, Math.round(canvas.clientWidth * dpr));
+  const h = Math.max(44, Math.round(canvas.clientHeight * dpr));
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
     canvas.height = h;
   }
   const g = canvas.getContext("2d");
   g.clearRect(0, 0, w, h);
-  const mid = h / 2;
 
-  g.strokeStyle = "rgba(148, 163, 184, 0.16)";
-  g.lineWidth = Math.max(1, dpr * 0.8);
+  const mid = h / 2;
+  const n = history.length;
+  const padX = 4 * dpr;
+  const usableW = w - padX * 2;
+  const slot = usableW / n;
+  const barW = Math.max(1.5 * dpr, slot * 0.58);
+  const radius = Math.min(barW / 2, 2 * dpr);
+  const minH = Math.max(2 * dpr, h * 0.06);
+  const maxH = h * 0.86;
+
+  g.strokeStyle = "rgba(148, 163, 184, 0.12)";
+  g.lineWidth = Math.max(1, dpr * 0.75);
   g.beginPath();
-  g.moveTo(0, mid);
-  g.lineTo(w, mid);
+  g.moveTo(padX, mid);
+  g.lineTo(w - padX, mid);
   g.stroke();
 
-  if (!samples || !active) return;
-
-  const step = Math.max(1, Math.floor(samples.length / 128));
-  const amp = h * 0.44;
-  g.beginPath();
-  let first = true;
-  for (let i = 0; i < samples.length; i += step) {
-    const x = (i / (samples.length - 1)) * w;
-    const v = Math.max(-1, Math.min(1, samples[i] * 2.4));
-    const y = mid - v * amp;
-    if (first) {
-      g.moveTo(x, y);
-      first = false;
+  for (let i = 0; i < n; i++) {
+    const idx = (head + i) % n;
+    const v = history[idx];
+    const x = padX + i * slot + (slot - barW) / 2;
+    const recency = 0.42 + 0.58 * (i / (n - 1));
+    if (v <= 0.005) {
+      g.fillStyle = "rgba(148, 163, 184, 0.16)";
+      const bh = minH;
+      g.beginPath();
+      g.roundRect(x, mid - bh / 2, barW, bh, radius);
+      g.fill();
     } else {
-      g.lineTo(x, y);
+      const bh = minH + v * (maxH - minH);
+      const alpha = Math.min(1, (0.38 + v * 0.62) * recency);
+      g.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+      g.beginPath();
+      g.roundRect(x, mid - bh / 2, barW, bh, radius);
+      g.fill();
     }
   }
-  g.lineTo(w, mid);
-  g.strokeStyle = stroke;
-  g.lineWidth = 1.6 * dpr;
-  g.lineJoin = "round";
-  g.lineCap = "round";
-  g.stroke();
-
-  g.lineTo(w, mid);
-  g.lineTo(0, mid);
-  g.closePath();
-  g.fillStyle = fill;
-  g.fill();
 }
 
 export function paint() {

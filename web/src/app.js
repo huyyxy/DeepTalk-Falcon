@@ -1,7 +1,7 @@
 import { Channel, abort } from "./media.js";
 import { Live } from "./live.js";
 import { t, toggle, translate } from "./labels.js";
-import { paint, drawScope } from "./art.js";
+import { paint, drawBars } from "./art.js";
 const $ = (id) => document.getElementById(id);
 let session;
 
@@ -226,50 +226,80 @@ function thumbnail(canvas, [x, y, r, b]) {
 
 const micBuf = new Float32Array(512);
 const outBuf = new Float32Array(512);
+const HISTORY_BARS = 100; // 10 seconds at 100 ms per bar
+const SAMPLE_MS = 100;
+const micHist = new Float32Array(HISTORY_BARS);
+const outHist = new Float32Array(HISTORY_BARS);
+let histHead = 0;
+let lastBarAt = 0;
+let micPeak = 0;
+let outPeak = 0;
 let waveRaf = 0;
 
-function rmsDb(buf) {
+function resetWaveHistory() {
+  micHist.fill(0);
+  outHist.fill(0);
+  histHead = 0;
+  lastBarAt = 0;
+  micPeak = 0;
+  outPeak = 0;
+}
+
+function measureRms(buf) {
   let sum = 0;
   for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
-  const rms = Math.sqrt(sum / buf.length);
+  return Math.sqrt(sum / buf.length);
+}
+
+function rmsToLevel(rms) {
+  if (rms < 1e-4) return 0;
+  const db = 20 * Math.log10(rms);
+  return Math.max(0, Math.min(1, (db + 54) / 46));
+}
+
+function formatDb(rms) {
   if (rms < 1e-4) return "-- dB";
   return Math.max(-60, Math.round(20 * Math.log10(rms))) + " dB";
 }
 
-function waveLoop() {
+function waveLoop(now) {
   const s = session;
   if (!s || s.busy || !s.live) {
     waveRaf = 0;
     return;
   }
-  if (!document.hidden) {
-    const inA = s.live.inAnalyser;
-    const outA = s.live.outAnalyser;
-    if (inA) {
-      inA.getFloatTimeDomainData(micBuf);
-      drawScope(
-        $("micWave"),
-        micBuf,
-        "#38bdf8",
-        "rgba(56, 189, 248, 0.14)",
-        true,
-      );
-      $("micDb").textContent = rmsDb(micBuf);
+  const inA = s.live.inAnalyser;
+  const outA = s.live.outAnalyser;
+  let micRms = 0;
+  let outRms = 0;
+  if (inA) {
+    inA.getFloatTimeDomainData(micBuf);
+    micRms = measureRms(micBuf);
+    micPeak = Math.max(micPeak, rmsToLevel(micRms));
+  }
+  const outActive = !!(outA && s.id && !s.paused && !s.live.lost);
+  if (outActive) {
+    outA.getFloatTimeDomainData(outBuf);
+    outRms = measureRms(outBuf);
+    outPeak = Math.max(outPeak, rmsToLevel(outRms));
+  }
+  if (!lastBarAt) lastBarAt = now;
+  const elapsed = now - lastBarAt;
+  if (elapsed >= SAMPLE_MS) {
+    const steps = Math.min(HISTORY_BARS, Math.floor(elapsed / SAMPLE_MS));
+    for (let i = 0; i < steps; i++) {
+      micHist[histHead] = i === 0 ? micPeak : rmsToLevel(micRms);
+      outHist[histHead] = outActive ? (i === 0 ? outPeak : rmsToLevel(outRms)) : 0;
+      histHead = (histHead + 1) % HISTORY_BARS;
     }
-    const outActive = !!(outA && s.id && !s.paused && !s.live.lost);
-    if (outActive) {
-      outA.getFloatTimeDomainData(outBuf);
-      drawScope(
-        $("outWave"),
-        outBuf,
-        "#34d399",
-        "rgba(52, 211, 153, 0.16)",
-        true,
-      );
-      $("outDb").textContent = rmsDb(outBuf);
-    } else {
-      drawScope($("outWave"), null, "#34d399", "rgba(52, 211, 153, 0.16)", false);
-      $("outDb").textContent = "-- dB";
+    micPeak = 0;
+    outPeak = 0;
+    lastBarAt += steps * SAMPLE_MS;
+    if (!document.hidden) {
+      $("micDb").textContent = formatDb(micRms);
+      $("outDb").textContent = outActive ? formatDb(outRms) : "-- dB";
+      drawBars($("micWave"), micHist, histHead, "56, 189, 248");
+      drawBars($("outWave"), outHist, histHead, "52, 211, 153");
     }
   }
   waveRaf = requestAnimationFrame(waveLoop);
@@ -330,6 +360,9 @@ class Session {
       this.busy = false;
       this.level = 0;
       this.state();
+      resetWaveHistory();
+      drawBars($("micWave"), micHist, histHead, "56, 189, 248");
+      drawBars($("outWave"), outHist, histHead, "52, 211, 153");
       if (!waveRaf) waveRaf = requestAnimationFrame(waveLoop);
     } catch (e) {
       this.fail(e);
@@ -481,6 +514,7 @@ function end() {
     cancelAnimationFrame(waveRaf);
     waveRaf = 0;
   }
+  resetWaveHistory();
   if (s?.live)
     navigator.mediaDevices?.removeEventListener(
       "devicechange",

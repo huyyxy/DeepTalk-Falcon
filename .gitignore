@@ -35,3 +35,8 @@ htmlcov/
 
 # Downloaded Falcon models
 *.onnx
+
+# Local Web timing runs (keep the published benchmark records)
+/evaluation/web-monitor/paper-gap/local.json
+/evaluation/web-monitor/paper-gap/local-*.json
+/evaluation/web-monitor/results/local-*.json

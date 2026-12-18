@@ -1,0 +1,6 @@
+policy	hits	misses	wrong_switches	p50_ms	p95_ms	covered_ms	wanted_ms	false_open_ms	silent_ms	pause	overlap	turn	C80	C200	exit-200	exit0	exit240	wait0	back0	wait160	back160	wait400	back400	brief
+immediate	10	0	3	40	40	12040	13040	480	4960	B@40,A@360	-	-	C@600	C@600	B@40	B@40	B@280	B@40	A@40	B@200	A@200	B@440	A@440	B@40
+split_single	9	1	2	160	480	10040	13040	200	4960	-	-	-	C@600	C@600	B@160	B@160	B@280	B@480	A@480	B@480	A@480	B@480	A@480	-
+one_timer	9	1	1	320	480	9120	13040	80	4960	-	-	-	-	C@680	B@480	B@480	B@480	B@480	A@480	B@480	A@480	B@520	A@520	-
+split	9	1	1	160	480	9880	13040	80	4960	-	-	-	-	C@680	B@160	B@160	B@360	B@480	A@480	B@480	A@480	B@520	A@520	-
+split_roll	9	1	1	160	480	11200	13040	200	4960	-	-	-	-	C@680	B@160	B@160	B@360	B@480	A@480	B@480	A@480	B@520	A@520	-

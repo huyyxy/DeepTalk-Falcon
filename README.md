@@ -66,6 +66,7 @@ npm --prefix web test
 
 - [架构与源码入口](docs/architecture.zh-CN.md) · [模型转换与验证](docs/onnx-validation.zh-CN.md)
 - [Web 测试与部署](docs/web.zh-CN.md) · [延迟与串音测量](docs/web-performance.zh-CN.md) · [English Web guide](web/README.md)
+- [多人提取与换人评测](docs/aiui-falcon-evaluation.zh-CN.md) · [CPU 加速对照](evaluation/aiui/cpu/README.md) · [Web 8 ms 步长实验](evaluation/web-monitor/paper-gap/README.md)
 - [Falcon 许可](weights/LICENSE-Falcon) · [第三方资源来源](web/notices/SOURCES.txt)
 
 ## 引用

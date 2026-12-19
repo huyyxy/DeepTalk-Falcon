@@ -1,9 +1,0 @@
-side	clip	mode	backend	blocks	hop_ms	delay50	delay95	capture50	queue50	infer_upper_median	infer95	inference_RTF	covered_s	elapsed_s	last_UI
-left	continuous	normal	Falcon Small · WebGPU · WASM ×4	32	640	1443	1443	757	235	447	529	0.701	20.029	20.029	推理 462 ms · 延迟 1443 ms · 跳窗 0 · 补缓冲 0
-left	continuous	dual	Falcon Small · WebGPU · WASM ×4	19	1040,1200	2856	2864	1321	741	486	1091	0.582	19.592	20.043	推理 524 ms · 延迟 2864 ms · 跳窗 0 · 补缓冲 1
-left	cuts	normal	Falcon Small · WebGPU · WASM ×4	24	-	1332	1616	750	132	466	531	-	13.136	20.044	推理 519 ms · 延迟 1616 ms · 跳窗 0 · 补缓冲 1
-left	cuts	dual	Falcon Small · WebGPU · WASM ×4	13	-	2486	2524	1326	690	471	1041	-	11.212	20.069	推理 515 ms · 延迟 2442 ms · 跳窗 0 · 补缓冲 0
-right	continuous	normal	Falcon Small · WebGPU · WASM ×4	32	640	1308	1308	734	196	360	407	0.571	20.020	20.020	推理 382 ms · 延迟 1308 ms · 跳窗 0 · 补缓冲 0
-right	continuous	dual	Falcon Small · WebGPU · WASM ×4	24	880	1910	1910	1030	126	763	813	0.738	20.034	20.034	推理 389 ms · 延迟 1910 ms · 跳窗 0 · 补缓冲 0
-right	cuts	normal	Falcon Small · WebGPU · WASM ×4	32	-	1316	1316	744	196	369	439	-	20.028	20.028	推理 371 ms · 延迟 1316 ms · 跳窗 0 · 补缓冲 0
-right	cuts	dual	Falcon Small · WebGPU · WASM ×4	23	-	1901	1901	1007	493	393	807	-	20.091	20.091	推理 762 ms · 延迟 1901 ms · 跳窗 0 · 补缓冲 0

@@ -1,45 +1,45 @@
 # DeepTalk-Falcon
 
-根据指定人脸的口型，从多人混音中提取目标语音。Python 和浏览器都在本地运行 Falcon Small，使用 ONNX Runtime，无需 PyTorch。
+**点选画面中的某个人，过滤周围杂音，只听清 TA 的声音。**
 
-| 任务 | 入口 | 输出 |
-| --- | --- | --- |
-| [从视频提取语音](docs/offline.zh-CN.md) | `deeptalk-falcon` 或 `open_file()` | 每人一个与原音轨等长的 WAV |
-| [接入实时音视频](docs/streaming.zh-CN.md) | `open_stream()` 或 `deeptalk-falcon-live` | 带时间位置和状态的 PCM 块，摄像头演示可监听、录音 |
-| [在浏览器监听](docs/web.zh-CN.md) | [在线演示](https://huyyxy.github.io/DeepTalk-Falcon/) 或本地静态页面 | 实时播放，不保存录音 |
+DeepTalk-Falcon 是基于 [Falcon Small](https://github.com/JusperLee/Falcon) 的本地视听目标说话人提取（AV-TSE）实现，使用 **ONNX Runtime**（无需 PyTorch），同时提供 **ONNX 模型接口**、**Python CLI / SDK** 与 **浏览器端实时聚焦 Web App**。
 
-目标离开画面后，对应时段静音。遮挡、音画不同步或多人同时说话时可能串音。
+> [在线体验（GitHub Pages）](https://huyyxy.github.io/DeepTalk-Falcon/) · [ONNX 模型指南](docs/onnx.md) · [Python CLI / SDK](docs/python-sdk.md) · [Web 开发指南](docs/web-dev.md) · [系统架构](docs/architecture.md)
 
-## 准备模型
+---
 
-从仓库根目录运行。Python 和 Web 共用这一步，只需 Python 3.10+ 标准库。
+## 核心能力与入口
+
+| 角色 / 场景 | 入口 | 输出 | 文档 |
+| --- | --- | --- | --- |
+| **直接使用 ONNX 模型** | `falcon_visual.onnx` + `falcon_separator.onnx` | 目标人声 16 kHz 波形 / 复数频谱 | [ONNX 模型使用指南](docs/onnx.md) |
+| **Python 视频离线导出** | `deeptalk-falcon` / `open_file()` | 按人脸 ID 导出的等长 16 kHz WAV | [Python CLI 与 SDK](docs/python-sdk.md) |
+| **Python 实时流接入** | `open_stream()` / `deeptalk-falcon-live` | 带状态与时间戳的 PCM 块流 | [Python CLI 与 SDK](docs/python-sdk.md#32-实时流接口-open_stream) |
+| **浏览器实时人声聚焦** | [在线演示](https://huyyxy.github.io/DeepTalk-Falcon/) 或 `web/dist/` | 本地 WebGPU + WASM 实时聚焦播放 | [Web 开发与部署](docs/web-dev.md) |
+
+---
+
+## 快速开始
+
+### 1. 下载模型（Python / Web / ONNX 共用）
+
+只需 Python 3.10+ 标准库，自动下载两份 ONNX 模型与 InspireFace `Pikachu` 资源包到 `weights/` 并校验 SHA-256：
 
 ```sh
 python3 tools/download_models.py
 ```
 
-脚本将两份 ONNX 模型和 InspireFace 的 Pikachu 资源下载到 `weights/`，按[清单](weights/manifest.json)校验 SHA-256。重复运行会复用校验通过的文件。
-
-## Python
-
-在仓库根目录用 uv 安装开发版。已有虚拟环境可跳过第一行。
+### 2. 运行 Python 离线导出
 
 ```sh
 uv venv --python 3.11
 uv pip install -e .
-```
-
-将 `meeting.mp4` 换成带音轨的视频，运行以下命令选人导出。
-
-```sh
 .venv/bin/deeptalk-falcon meeting.mp4 --choose --out result
 ```
 
-打开 `result/face_*.jpg` 确认人脸，在终端输入对应 ID。例如输入 `1` 会生成 `result/speaker_1.wav`。接入实时流可直接调用 [`open_stream()`](docs/streaming.zh-CN.md#python-接口)。[摄像头演示](docs/streaming.zh-CN.md#摄像头演示)另需安装 `realtime` 依赖。
+查看 `result/face_*.jpg` 确认编号，在终端输入 ID 即可导出 `result/speaker_<id>.wav`。实时摄像头演示与流式 API 见 [Python CLI 与 SDK 指南](docs/python-sdk.md)。
 
-## Web
-
-需要 Node.js 22+ 和 npm。只运行 Web 时可跳过 Python 包安装。
+### 3. 运行 Web 实时聚焦（Node.js 22+）
 
 ```sh
 npm --prefix web ci
@@ -47,31 +47,37 @@ npm --prefix web run build
 npm --prefix web start
 ```
 
-用桌面版 Chrome 打开[本地页面](http://127.0.0.1:8173/)。戴好耳机，点击「开启实时监听」，允许访问摄像头和麦克风，再点击人脸。修改 `web/src/` 后重新构建并刷新页面。
+用桌面版 Chrome 打开 `http://127.0.0.1:8173/`，戴好耳机后点击 **开启实时聚焦** 即可体验。
 
-## 开发与测试
+---
 
-完成对应端的依赖安装后，从仓库根目录运行。
+## 文档目录
+
+- **[ONNX 模型使用指南](docs/onnx.md)** — 模型下载校验、输入输出张量规范、STFT/iSTFT 与口型预处理公式、最小推理代码与上游权重重导出。
+- **[Python CLI 与 SDK 指南](docs/python-sdk.md)** — 离线导出、实时摄像头演示、`open_file()` / `open_stream()` API 速查与 `AudioChunk` 状态约定。
+- **[Web 开发、测试与部署](docs/web-dev.md)** — 本地构建循环、单元/端到端测试、跨源隔离配置与 GitHub Pages 发布流程（[English guide](web/README.md)）。
+- **[系统架构与源码导航](docs/architecture.md)** — 端到端处理管线、Python/Web 源码入口对照、自适应步长与特征复用机制及已知边界。
+- **[InspireFace WASM 运行时](web/native/README.md)** — 浏览器端人脸跟踪原生桥接重编译说明。
+
+---
+
+## 开发测试
 
 ```sh
-# Python
+# Python 单元测试
 uv pip install pytest scipy
 .venv/bin/python -m pytest -q
 
-# Web
+# Web 单元测试
 npm --prefix web test
 ```
 
-未准备[双人样例](docs/offline.zh-CN.md#双人测试样例)时，pytest 会跳过相关集成测试。
+---
 
-- [架构与源码入口](docs/architecture.zh-CN.md) · [模型转换与验证](docs/onnx-validation.zh-CN.md)
-- [Web 测试与部署](docs/web.zh-CN.md) · [延迟与串音测量](docs/web-performance.zh-CN.md) · [English Web guide](web/README.md)
-- [多人提取与换人评测](docs/aiui-falcon-evaluation.zh-CN.md) · [CPU 加速对照](evaluation/aiui/cpu/README.md) · [Web 8 ms 步长实验](evaluation/web-monitor/paper-gap/README.md)
-- [Falcon 许可](weights/LICENSE-Falcon) · [第三方资源来源](web/notices/SOURCES.txt)
+## 许可与引用
 
-## 引用
-
-本项目使用 [Falcon](https://github.com/JusperLee/Falcon) 的模型和权重。若在研究中使用，请引用原论文。
+- 模型权重与架构源自 [JusperLee/Falcon](https://github.com/JusperLee/Falcon)，沿用 [Apache 2.0 许可](weights/LICENSE-Falcon)。
+- 人脸检测与跟踪使用 [InspireFace](https://github.com/HyperInspire/InspireFace) 及其 `Pikachu` 模型包，第三方组件声明见 [`web/notices/SOURCES.txt`](web/notices/SOURCES.txt)。
 
 ```bibtex
 @inproceedings{sang2026falcon,
@@ -80,11 +86,7 @@ npm --prefix web test
   booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
   year      = {2026}
 }
-```
 
-人脸检测、跟踪和身份匹配使用 [InspireFace](https://github.com/HyperInspire/InspireFace) SDK 及其 Pikachu 模型包。以下为软件和模型的 BibTeX 引用，模型文件的 SHA-256 见[校验清单](weights/manifest.json)。
-
-```bibtex
 @misc{hyperinspire_inspireface,
   author = {{HyperInspire}},
   title  = {{InspireFace}: Cross-Platform Face Recognition SDK},

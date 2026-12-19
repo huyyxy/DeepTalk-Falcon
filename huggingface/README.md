@@ -11,49 +11,42 @@ tags:
   - audio-visual-speech-separation
   - onnxruntime
 ---
-# DeepTalk-Falcon · Audio-Visual Target Speaker Extraction (AV-TSE) · 视听目标说话人提取
+# DeepTalk-Falcon · Audio-Visual Target Speaker Extraction (ONNX)
 
-**在多人视频里选中一张脸，听清这个人说了什么。** DeepTalk-Falcon 利用目标人物的口型变化，从混合音频中提取与之对应的语音。你可以戴上耳机在浏览器里实时监听，也可以用 Python 从访谈或会议录像中导出单人的 WAV 音轨。
+**Pick anyone on camera to tune out the room and hear just their voice.**  
+**点选画面中的某个人，过滤周围杂音，在耳机里只听清 TA 的声音。**
 
-[浏览器体验](https://huyyxy.github.io/DeepTalk-Falcon/) · [源代码](https://github.com/huyyxy/DeepTalk-Falcon) · [Python 使用指南](https://github.com/huyyxy/DeepTalk-Falcon/blob/main/docs/offline.zh-CN.md)
+DeepTalk-Falcon packages [Falcon Small](https://github.com/JusperLee/Falcon) as standalone **ONNX (opset 17, FP32)** graphs with zero PyTorch dependency, powering both local Python workflows and an in-browser live voice focus demo.
 
-## 从视频导出目标人声
+[Live Web Demo](https://huyyxy.github.io/DeepTalk-Falcon/) · [GitHub Repo](https://github.com/huyyxy/DeepTalk-Falcon) · [ONNX Model Guide](https://github.com/huyyxy/DeepTalk-Falcon/blob/main/docs/onnx.md) · [Python CLI & SDK](https://github.com/huyyxy/DeepTalk-Falcon/blob/main/docs/python-sdk.md)
 
-准备好 Git、uv 和带同步声音的视频。下面的命令会安装项目、下载并校验 [v0.0.1 权重](https://huggingface.co/huyyxy/DeepTalk-Falcon/tree/main/v0.0.1)，然后扫描视频中的人脸。
+## Files & Tensor Specs
+
+Each inference processes a **2-second** synchronized window (`16 kHz` mono audio + `25 fps` grayscale mouth crops). STFT/iSTFT and mouth cropping are performed outside the ONNX graphs.
+
+| File | Role | Inputs → Outputs (FP32) |
+| --- | --- | --- |
+| `falcon_visual.onnx` | Visual mouth encoder (44.8 MB) | `mouth [1,1,50,88,88]` → `visual [1,512,50]` |
+| `falcon_separator.onnx` | Audio-visual voice separator (2.6 MB) | `spectrum [1,3,251,129]`, `visual [1,512,50]` → `target [1,2,252,129]` |
+| `Pikachu` | InspireFace face tracking pack (16.8 MB) | Used by Python & Web apps for face tracking |
+| `manifest.json` | Tensor specs, preprocessing constants & SHA-256 | — |
+
+See the [ONNX Model Guide](https://github.com/huyyxy/DeepTalk-Falcon/blob/main/docs/onnx.md) for exact STFT/iSTFT parameters, mouth normalization `(pixel / 255 - 0.421) / 0.165`, and minimal ONNX Runtime code.
+
+## Quick Start (Python)
 
 ```bash
 git clone https://github.com/huyyxy/DeepTalk-Falcon.git
 cd DeepTalk-Falcon
 uv venv --python 3.11
 uv pip install -e .
-.venv/bin/python tools/download_models.py
+python3 tools/download_models.py
 .venv/bin/deeptalk-falcon meeting.mp4 --choose --out result
 ```
 
-将 `meeting.mp4` 换成视频路径。查看 `result/` 中的人脸缩略图，在终端输入对应编号。例如输入 `1` 会导出 `speaker_1.wav`。音轨为 16 kHz 单声道 PCM16，与原视频等长，目标人物离开画面时保留静音，方便放回原时间线。
+## License & Citation
 
-## 权重与推理
-
-本仓库提供 Falcon Small 的两张 ONNX 计算图。每次推理处理 2 秒同步音视频，单独输入音频无法指定目标人物。
-
-| 文件 | 作用 |
-| --- | --- |
-| `Pikachu` | InspireFace 人脸资源包，供应用定位和跟踪目标 |
-| `falcon_visual.onnx` | 将 50 帧 88 × 88 的灰度口型图像编码为视觉特征 |
-| `falcon_separator.onnx` | 结合视觉特征和混合音频频谱，估计目标语音频谱 |
-| `manifest.json` | 记录张量接口、模型参数和文件校验值 |
-
-应用负责音频的短时傅里叶变换和逆变换。直接调用分离器时，输出还需要转换成波形。详见[转换与验证记录](https://github.com/huyyxy/DeepTalk-Falcon/blob/main/docs/onnx-validation.zh-CN.md)。
-
-## 使用边界与许可
-
-侧脸、遮挡、音画不同步或跟踪错误都可能造成漏音或串音。多人同时说话时，建议对照原片试听。若只需标出谁在说话，可使用 [DeepTalk-ASD](https://huggingface.co/huyyxy/DeepTalk-ASD)。
-
-两张 ONNX 图由 [JusperLee/Falcon](https://huggingface.co/JusperLee/Falcon) 的预训练权重转换而来，沿用 [Apache 2.0](https://huggingface.co/huyyxy/DeepTalk-Falcon/blob/main/v0.0.1/LICENSE-Falcon)。使用或再分发 InspireFace 资源前，请单独核对[第三方条款](https://github.com/huyyxy/DeepTalk-Falcon/blob/main/web/notices/SOURCES.txt)。仅处理已获授权的音视频。
-
-## 引用
-
-本项目使用 [Falcon](https://github.com/JusperLee/Falcon) 的模型和权重。若在研究中使用，请引用原论文。
+Converted from [JusperLee/Falcon](https://huggingface.co/JusperLee/Falcon) under [Apache 2.0](https://huggingface.co/huyyxy/DeepTalk-Falcon/blob/main/v0.0.1/LICENSE-Falcon). Third-party notices for InspireFace / Pikachu are listed in [`web/notices/SOURCES.txt`](https://github.com/huyyxy/DeepTalk-Falcon/blob/main/web/notices/SOURCES.txt).
 
 ```bibtex
 @inproceedings{sang2026falcon,
@@ -62,11 +55,7 @@ uv pip install -e .
   booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
   year      = {2026}
 }
-```
 
-人脸检测、跟踪和身份匹配使用 [InspireFace](https://github.com/HyperInspire/InspireFace) SDK 及其 Pikachu 模型包。以下为软件和模型的 BibTeX 引用，模型文件的 SHA-256 见[校验清单](https://github.com/huyyxy/DeepTalk-Falcon/blob/main/weights/manifest.json)。
-
-```bibtex
 @misc{hyperinspire_inspireface,
   author = {{HyperInspire}},
   title  = {{InspireFace}: Cross-Platform Face Recognition SDK},

@@ -87,6 +87,13 @@ npm --prefix web test
   year      = {2026}
 }
 
+@misc{jusperlee_falcon,
+  author = {Sang, Wendi and Li, Kai and Li, Yifan and Huang, Jianqiang and Hu, Xiaolin},
+  title  = {{Falcon}: Streaming Audio-Visual Target Speaker Extraction},
+  url    = {https://github.com/JusperLee/Falcon},
+  note   = {Pretrained weights: https://huggingface.co/JusperLee/Falcon}
+}
+
 @misc{hyperinspire_inspireface,
   author = {{HyperInspire}},
   title  = {{InspireFace}: Cross-Platform Face Recognition SDK},

@@ -6,11 +6,7 @@ DeepTalk-Falcon 在 Python 端与 Web 端共享同一套 Falcon Small ONNX 模�
 
 ## 1. 端到端处理管线
 
-```text
-视频帧 ──→ 人脸检测 & ID 匹配 ──→ 按 ID 裁剪口型 (96×96 → 88×88) ──→ 视觉编码器 (falcon_visual) ──┐
-                                                                                                    ├──→ 分离器 (falcon_separator) ──→ iSTFT + 20 ms 淡化拼接 ──→ 目标人声
-音频流 ──→ 16 kHz 单声道混音 ──→ 2 s 窗口 (32,000 样本) ──→ STFT (256/128, Hann) ──────────────────┘
-```
+![DeepTalk-Falcon 端到端处理管线：按人脸 ID 提取口型特征，与混合音频的 STFT 频谱一起送入视听分离器，经 iSTFT 和 20 ms 交叉淡化后输出目标人声。](../assets/architecture_cn.png)
 
 ---
 
